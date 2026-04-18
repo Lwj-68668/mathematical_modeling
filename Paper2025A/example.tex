@@ -1,0 +1,1842 @@
+\documentclass[withoutpreface,bwprint]{cumcmthesis}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tcolorbox}
+\usepackage[framemethod=TikZ]{mdframed}
+\usepackage{url}   % 网页链接
+\usepackage{subcaption} % 子标题
+\usepackage{amsmath}
+\usepackage{ctex}   
+\usepackage{listings}
+\usepackage{xcolor}
+
+% 定义代码颜色
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% 定义MATLAB代码高亮样式
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=t,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=Matlab,
+    morekeywords={parfor, classdef, methods, properties, end, Static, function, if, else, for, while, return, break, continue}, % 补充MATLAB关键字
+    literate={~}{{\textasciitilde}}1, % 处理~符号
+    extendedchars=true, % 支持中文字符
+    inputencoding=UTF8 % 显式指定UTF-8编码
+}
+
+\lstset{style=mystyle}
+\renewcommand{\algorithmicrequire}{\textbf{输入:}}
+\renewcommand{\algorithmicensure}{\textbf{输出:}}   
+\title{无人机烟幕干扰最优策略的建模与求解}
+\tihao{A}
+\baominghao{xxxx}
+\schoolname{}
+\membera{ }
+\memberb{ }
+\memberc{ }
+\supervisor{ }
+\yearinput{}
+\monthinput{09}
+\dayinput{04}
+\makeatletter
+\renewenvironment{thebibliography}[1]
+     {\list{\@biblabel{\@arabic\c@enumiv}}%
+           {\settowidth\labelwidth{\@biblabel{#1}}%
+            \leftmargin\labelwidth
+            \advance\leftmargin\labelsep
+            \@openbib@code
+            \usecounter{enumiv}%
+            \let\p@enumiv\@empty
+            \renewcommand\theenumiv{\@arabic\c@enumiv}}%
+      \sloppy
+      \clubpenalty4000
+      \@clubpenalty \clubpenalty
+      \widowpenalty4000%
+      \sfcode`\.\@m}
+     {\def\@noitemerr
+       {\@latex@warning{Empty `thebibliography' environment}}%
+      \endlist}
+\makeatother
+
+
+\begin{document}
+
+    \maketitle
+        \begin{abstract}
+        本文聚焦于无人机利用烟幕干扰弹对抗来袭导弹的复杂战术场景，通过建模与优化算法来探究单架或者多架无人机协同投放烟幕弹干扰导弹的最优策略。题目从固定参数下的效果计算，到多维度多约束的复杂的协同优化问题，为现代战争中无人机的战术决策提供强力算法支撑。\par
+        \textbf{问题1:} 本问对无人机、烟雾弹以及烟幕云团的运动轨迹进行了建模。同时定义了烟雾遮蔽为圆柱体的任何部分不被导弹的视线捕捉。在这里采用动态轮廓关键点采样的方法，对圆柱体的上下表面进行16点采样。当16个采样点与导弹M1的视线均被遮挡时，即认为该时刻为有效遮蔽。
+        进而最终确定连续有效遮蔽的时间区间为[8.056144,9.448088]，得到烟幕干扰弹对导弹M1有效遮蔽时长为1.391944s。\par
+        \textbf{问题2：} 该问题从求解给定固定参数的问题拓展为单目标的优化问题。将无人机的飞行速度、飞行方向、烟幕弹投放点和起爆点作为优化变量，以对导弹有限遮蔽时长最长为优化的目标，通过构建四维的优化模型，采用差分进化算法进行求解，并使用随机邻域搜索算法对解进行精调。
+        最终得到最优策略参数见\cref{tab:problem2_optimal}以及最大有效的遮蔽时长为$4.5884s$\par
+        
+        \textbf{问题3：} 该问题进一步研究单架无人机多单协同的策略优化问题，在无人机飞行速度和飞行方向固定的前提之下，对三枚烟幕弹的投放和起爆的参数进行优化，优化的核心目标是使三枚烟幕弹形成的多个遮蔽时间区间的并集最大，在时间上进行衔接，实现对目标的连续无缝遮蔽。
+        本问采用JADE算法进行优化求解，通过多重重启机制避免陷入局部最优，同时在MATLAB之中使用parfor并行计算以优化计算效率，最终得到三个干扰弹协同干扰最优策略参数见result1.xlsx，有效遮蔽时长最长为$6.337s$。\par
+
+        \textbf{问题4：} 该问题将场景升级为多无人机协同干扰。三架无人机的初始位置和飞行高度各不相同，需要独立的决策每一架飞机的飞行和投放的策略。本题采用JADE算法进行初步搜索，通过多重重启进行迭代求解，再由模拟退火局部搜索法进行精调，最终得到三架无人机协同干扰策略记入result2.xlsx中，
+        协同干扰策略时序分解如\cref{tab:cooperative_strategy_timeline_updated}所示，得到总的有效遮蔽时长为$11.614s$。\par
+        
+        \textbf{问题5：} 研究多无人机与多导弹拦截的场景，该问题西药综合考虑了目标分配、资源调配和战术执行。
+        本问建立了无人机投弹策略以及最优任务分配模型，采用01整数规划来得到任务式投弹策略的方案，将复杂的优化问题分解为拦截三个导弹的子任务，通过问题四采用的算法，对每一个子问题进行优化求解，最大化所有烟幕弹对全部三枚导弹造成的有效遮蔽总时长之和，得到全局最优解。投弹策略见result3.xlsx。最终得到最优策略下有效遮蔽时长为$ 20.477s$。\par
+        \centering
+        \keywords{烟幕干扰\quad 空间几何模型\quad 非线性优化\quad 差分进化算法\quad 任务分配\quad}
+        \end{abstract}
+
+%目录  2019 明确不要目录，我觉得这个规定太好了
+%\tableofcontents
+
+%\newpage
+
+\section{问题重述}
+    
+    
+         \textbf{问题一:} 无人机FY1投放一枚烟幕干扰弹对M1进行干扰。问题一的对所有决策参数都已经给出，即为一个求解问题。即无人机FY1从坐标点$(17800, 0, 1800)$出发，以固定的速度$120m/s$和朝向假目标即原点$O$的方向，在固定的高度$1800m$处飞行。
+         在任务开始后1.5s,投放经过3.6s自由下落后起爆的烟幕干扰弹，从其起爆起开始计算，其能为真目标即圆柱体提供有效遮蔽，防止导弹M1探测的总时长。\par
+
+         \textbf{问题二:} 无人机FY1的飞行和投放策略不再是问题一中的固定参数，变为可以进行随意调整的决策变量，因而问题二就是一个单目标的四维优化问题。核心任务即为无人机FY1找出飞行速度、飞行方向、烟幕弹投放点和起爆点的最优策略，使得一枚烟幕干扰弹对导弹M1的有效遮蔽时间最长。\par
+         
+         \textbf{问题三：} 本问题维但无人机多弹协同策略优化，问题中要求无人机FY1仅仅只能采取单一的飞行方向和飞行速度，在此情况之下，优化三枚烟雾干扰弹的投放和起爆参数。目的是使三枚烟幕干扰弹形成的多个遮蔽时间区间的并集最大，实现时间上的无缝衔接。\par
+
+         \textbf{问题四：} 问题四维多无人机协同的干扰策略优化问题。要求FY1、FY2和FY3初始位置和飞行高度均不相同的三架无人机，分别寻找出其对应的独立的飞行和干扰弹投放策略，每一架无人机分别投放一枚烟幕干扰弹。核心任务是使三枚来自不同无人机、进行独立运动的烟幕干扰弹度导弹M1造成遮蔽时间区间的并集最大。
+        
+         \textbf{问题五：} 问题五为多无人机协同干扰策略优化。问题中要求无人机FY1、FY2和FY3投放的烟幕干扰弹数量从一枚增加到三枚，核心任务是综合利用全部作战资源，实现的目标分配，资源分配以及战术执行的全局策略优化。最终目标仍然使实现对三枚导弹M1、M2和M3有效遮蔽的总时长之和最大。
+   
+
+\section{模型假设}
+为使使数学模型易于处理，且抓住问题核心我们建立了以下的模型假设：
+
+
+\begin{enumerate}
+    \item \textbf{轮廓关键点采样假设}：
+    真目标是一个具有确定体积的圆柱体，要精确判断一个三维实体是否被完全遮蔽，理论上需要检验从导弹视角出发、覆盖目标所有表面点的无数条视线。这在计算上是不可行的。
+    考虑到计算消耗和精度的均衡，本文章使用了动态边缘采样策略，根据导弹与真目标相对位置，动态计算出其视角下目标圆柱体的视觉轮廓线，然后选取16个边缘采样点。
+    若烟雾将目标圆柱体上选取的采样点与导弹的连线全部遮挡，则认为目标被完全遮蔽。
+    烟雾对目标的掩护本质是导弹-目标连线的法平面方向投影上的外接圆问题，考虑到导弹传感器本身的需要目标的较大体积暴漏在导弹视野内，采样点达到16点动态采样时，对计算精度的影响已经可以忽略不计。
+    \item \textbf{导弹轨迹不变假设}：
+    在题目条件中，烟雾形成的云团可能会同时遮挡导弹与假目标之间的视线。
+    对于一个飞向固定位置目标的末制导阶段，在目标短暂丢失后，惯性导航系统通常使导弹维持原有航向。
+    因此，假设导弹即使目标物体丢失时，仍然会使用目标在丢失前速度预测目标实时位置，冲向预估的目标，
+    在本题中体现为导弹的飞行轨迹不会产生改变，且不会计量烟雾云团对假目标遮挡的影响。
+    该假设是对真实场景的一个合理的简化。
+    \item \textbf{忽略空气阻力假设}：
+    为了构建一个清晰且可计算的运动轨迹模型，我们假设烟雾弹在下落时刻不受大气风向和空气阻力的干扰。
+    考虑空气阻力会使弹道方程变为复杂的非线性常微分方程，其数值解将极大增加单次评估的计算耗时。对于需要数万次迭代的智能优化算法，这种计算成本是无法接受的。
+    此外，本题中引信时间较短，此时重力是主导因素，忽略阻力带来的位置误差带来的影响是可控的。
+\end{enumerate}
+
+\section{符号说明}
+       
+\begin{table}[H]
+    \centering
+    \caption{主要符号及含义}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{p{3cm} p{6cm} p{2cm}}
+        \toprule
+        \textbf{符号} & \textbf{含义} & \textbf{单位} \\
+        \midrule
+        
+        $t_r$ & 投放时刻 & s \\
+        $t_f$ & 引信延时 & s \\
+        $t_d$ & 起爆时刻 & s \\
+        $T_e$ & 总有效遮蔽时长 & s \\
+        \addlinespace[0.3em]
+        
+        $\boldsymbol{x}_{mi}$ & 导弹i的位置向量 & m \\
+        $\boldsymbol{x}_{fi}$ & 无人机i的位置向量 & m \\
+        $v_{mi}$ & 导弹i的速度大小 & m/s \\
+        $v_{fi}$ & 无人机i的速度大小 & m/s \\
+        $\theta$ & 无人机方向角 & rad \\
+        $R$ & 云团半径 & m \\
+        $\boldsymbol{C}$ & 云团中心位置向量 & m \\
+        $v_{\text{s}}$ & 云团下沉速度 & m/s \\
+        $\boldsymbol{C}_0$ & 起爆位置 & m \\
+    
+        \addlinespace[0.3em]
+        
+        $\boldsymbol{S}$ & 目标采样点 & m \\
+        $\boldsymbol{d}$ & 视线向量 & m \\
+        $r_T,\ h_T$ & 目标半径与高度 & m \\
+
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+        
+
+\section{模型的建立和求解}
+    \subsection{问题一模型的建立和求解}
+    \subsubsection{问题一分析}
+    本问题在无人机FY1的飞行速度、方向以及烟幕弹投放和起爆时间均以确定的情况之下，求解出为真目标提供的有效遮蔽时长。首先对圆柱形真目标等效看作其几何中心的一个质点进行分析。然后，首先建立空间直角坐标系，基于经典运动学，分别对导弹M1、无人机FY1以及烟雾弹的运动轨迹建模。经过其轨迹方程，计算出关键点的时刻以及空间坐标。
+    定义有效遮蔽的几何条件为：在烟幕生效的20秒时间窗内，满足烟幕云团中心的投影点位于导弹与真目标之间的位置约束以及空间的相交约束，即必须与以烟幕云团中心为球心、半径为10米的球体空间相交。得到非线性不等式之后，进行数值求解，最终确定唯一的连续有效遮蔽区间。\par
+    我们对该问题的模型求解路线如\cref{figl}所示：
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth,keepaspectratio]{figures/1/liuc.png}
+        \caption{模型求解流程图}
+        \label{figl}
+        \vspace{6pt}
+    \end{figure}
+    
+
+    \subsubsection{运动学模型的建立}
+    根据题目描述，无人机FY1在$(17800,\, 0,\, 1800)$处，导弹M1在$(20000,\, 0,\, 2000)$处。
+    无人机FY1朝向假目标方向飞行以 $120 m/s$ 的速度，高度保持不变。\par
+    根据问题一种描述的初始状态以及建立的空间直角坐标系的示意图如\cref{fig1-1}所示：
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\textwidth,keepaspectratio]{figures/1/pos.png}
+        \caption{空间直角坐标系示意图}
+        \label{fig1-1}
+        \vspace{6pt}
+    \end{figure}
+    
+    将雷达发现导弹的时刻记为$t=0$,下面对不同实体的运动进行描述。\par
+
+
+    % 为了方便描述和计算，以假目标作为原点$O$，建立空间直角坐标系$O−xyz$：水平面为$xOy$平面，竖直向上为$z$轴。所有位置向量均以米（$m$）为单位，时间以秒（$s$）为单位。\par
+    % 据题目中的初始状态以及建立的坐标系示意图如所示：
+    
+\subsubsection*{1.导弹与无人机的运动模型}
+根据题设，导弹M1与无人机FY1均作匀速直线运动。
+导弹M1从 $\vec{x}_{m1,0} = (20000, 0, 2000)$ 出发，以 $v_{M1} = 300 \text{ m/s}$ 的速度飞向原点。
+无人机FY1从 $\vec{x}_{f1,0} = (17800, 0, 1800)$ 出发，保持高度不变，以 $v_{F1} = 120 \text{ m/s}$ 的速度飞行。
+两者在任意时刻 $t$ 的位置矢量分别为：
+\begin{equation}
+\begin{aligned}
+    \vec{x}_{m1}(t) &= (20000, 0, 2000) + 300 \cdot \frac{-(20000, 0, 2000)}{\|(20000, 0, 2000)\|} \cdot t \\
+    \vec{x}_{f1}(t) &= (17800, 0, 1800) + 120 \cdot (-1, 0, 0) \cdot t
+\end{aligned}
+\end{equation}
+
+
+    \subsubsection*{2.烟幕干扰弹的运动模型}
+    根据题目分析，在空中起爆的时刻会将烟幕弹的运动过程可以分为两个阶段。在起爆的前后，其对应的受力情况和运动的状态显然不同。起爆之前作为第一个阶段，其是一个受重力作用的抛体运动；起爆之后作为第二个阶段，
+    瞬时变为球状烟幕云团，并且以以 $3 m/s$ 的速度匀速下沉。\par
+
+    对于阶段一，即起爆之前弹道飞行的阶段，时间$t \in [t_r, t_d]$。此阶段，烟幕弹以无人机的初始速度，仅仅在重力作用下进行自由落体运动。\par
+    在 $ t_r = 1.5 \text{s} $ 时刻，无人机投放烟幕干扰弹。将初始时刻 $t_r$带入\cref{eq5}中，可以得到无人机的初始位置为 $\vec{x}_{\text{FY1}}(t_r)$ ，其初始速度则为$ v_{FY1} = 120 \text{m/s} $。
+    在恒定的重力加速度$\vec{g} = (0,\, 0,\, -g)$作用之下，对于任意时刻$t>=t_r$，能够得到其位置向量$\vec{X}(t)$:
+    \begin{equation}
+        \vec{X}(t) = \vec{x}_{\text{FY1}}(t_r) + \vec{v}_{FY1} (t - t_r) - \frac{1}{2} g (t - t_r)^2 \vec{e}_z
+        \label{eq6}
+    \end{equation}
+    \par
+    其中 $\vec{e}_z$ 是 $z$ 轴方向的单位向量。\par
+    对于阶段二，即起爆之后烟幕云团下沉阶段，时间$t \in [t_d, t_d + 20]$。起爆后，烟幕弹由一个质点瞬间变为一个具有体积的、半径为 $R=10m$ 的球状烟幕云团。该球状烟幕云团即为遮蔽的实体。\par
+    起爆后，其运动规律发生改变不再进行弹道运动，而是该云团中心在$20s$的有效时间内，以 $3m/s$ 的速度匀速下沉，做匀速直线运动。其运动状态如\cref{fig1-2}所示：
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\textwidth,keepaspectratio]{figures/1/pingpao.jpg}
+        \caption{烟幕云团下沉阶段运动示意图}
+        \label{fig1-2}
+        \vspace{6pt}
+    \end{figure}
+
+    阶段二的起始时刻为引信延时 $\Delta t_d = 3.6 \text{s}$ 结束后的 $t_d = 5.1 \text{s}$。同时阶段二的初始位置 $\vec{C}_0$ 由阶段以的终点确定，即 $\vec{C}_0 = \vec{X}(t_d)$。
+    则能够得到其中心位置矢量 $\vec{C}(t)$ 为：
+    \begin{equation}
+    \vec{C}(t) = \vec{C}_0 - 3(t - t_d) \vec{e}_z, \quad t \in [t_d, t_d + 20]
+    \label{eq7}
+    \end{equation}
+
+    
+    \subsubsection{烟雾遮挡掩护的数学表述}
+    
+  
+
+    问题一核心在于判断该时刻烟雾对真目标的掩护。在战术层面上，不同制导方式的导弹对目标的识别和锁定机制不同，尽管对于大部分导弹，只要遮蔽目标的大部分就路达到掩护效果，但最可靠、安全的的干扰方式，仍然是烟雾对整个目标均进行遮挡。\par
+
+
+    在数学模型建立后，我们将探讨不同的遮蔽条件对于遮蔽总时间的影响，但这里先以遮蔽生效的条件是“烟雾对整个目标均进行遮挡”为例，进行烟雾遮挡掩护的数学建模。\par
+    本题解根据导弹与真目标相对位置，动态计算出其视角下目标圆柱体的视觉轮廓线，然后在圆柱体上、下边缘上各选取 8 个点。在任意时刻，只有这16条从导弹射向的视线，同时被球状烟幕云团遮蔽，才能够认为目标被有效完全遮蔽。
+
+   
+    \subsubsection*{一.对于单个采样点的分析}
+    根据上述的分析，已经对无人机FY1，导弹M1，以及烟幕干扰弹的运动轨迹建立了数学模型，由导弹$\vec{x}_{\text{m1}}(t)$、无人机 $\vec{x}_{\text{f1}}(t)$ 以及烟幕云团中心 $\vec{C}(t)$可知在任意时刻 $t$，每一个物体在空间中的位置。\par
+
+
+    但是对于单个采样点的分析在于，在某一时刻，由导弹、采样点和球状烟雾三者形成的几何关系中，导弹到该点的视线是否被烟幕云团所阻断。\par
+    因此，基于空间解析几何，建立单采样点的有效遮蔽模型。\par
+    首先引入视线向量: 
+    \begin{equation}
+        \vec{d}_1(t) = \vec{S} - \vec{x}_{\text{m1}}(t)
+        \label{eq8}
+    \end{equation}
+    \par
+    其中$\vec{S}$为采样点的位置向量。
+    \par
+    同时引入导弹-云团中心向量：
+    \begin{equation}
+        \vec{w}_1(t) = \vec{C}(t) - \vec{x}_{\text{m1}}(t)
+        \label{eq9}
+    \end{equation}
+    
+    
+    
+
+
+
+    遮蔽条件可通过如\cref{fig1-3}所示向量投影来进行描述，将向量 $\vec{w}(t)$ 投影到视线向量 $\vec{d}(t)$ 上，可以得到烟幕球心到视线直线的最近点。\par
+    同时对于一个完整且有效的遮蔽必须满足一下三个约束条件：
+    \begin{enumerate}[label=\arabic*.]
+        \item \textbf{时间约束：}\\
+        烟雾云团有20s的寿命，故遮蔽必须发生在烟幕云团的有效的周期。
+        \[
+        t \in [t_d, t_d + 20]
+        \]
+    
+        \item \textbf{遮蔽位置的约束：}\\
+        视线遮蔽时的几何投影示意图如\cref{fig1-3}所示：
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.7\textwidth,keepaspectratio]{figures/1/vector.jpg}
+            \caption{视线遮蔽的几何判据示意图}
+            \label{fig1-3}
+            \vspace{6pt}
+        \end{figure}
+        烟幕必须位于导弹和目标之间。等价于球心 $C(t)$ 在视线直线$\vec{x}_{\text{M1}}(t)S$ 上的正交投影点$P$，必须落在线段 $\vec{x}_{\text{M1}}(t)S$ 内部，包含线段的端点。采用投影向量的方法，定义无量纲的投影因子 $s^*(t)$：
+        \[
+        s^*(t) = \frac{\vec{w}(t) \cdot \vec{d}(t)}{\|\vec{d}(t)\|^2}
+        \]
+        投影因子$s^*(t)$对导弹-云团中心向量 $\vec{w}(t)$ 向视线向量 $\vec{d}(t)$ 作投影，并将投影结果进行归一化。
+        该因子代表了投影点在线段上的相对位置。$s^*(t) = 0$ 对应投影点在 $\vec{x}_{\text{M1}}(t)$，$s^*(t) = 1$ 对应投影点在 $T$。因此，此条件可表示为：
+        \[
+        0 \leq s^*(t) \leq 1
+        \]
+       
+        
+        \item \textbf{空间相交约束：}\\
+        烟幕球心 $C(t)$ 到视线直线 $x_{\text{M1}}(t)S$ 的垂直距离必须小于或等于烟幕半径 $R$。该垂直距离向量为 $\vec{w}(t) - s^*(t)\vec{d}(t)$，其模长即为该距离。因此，此约束条件表示为：
+        \[
+        \|\vec{w}(t) - s^*(t)\vec{d}(t)\| \leq R
+        \]
+    \end{enumerate}
+    
+    综上，在时刻 $t$ 能够实现有效遮蔽的充要条件是：
+    \begin{equation}
+        \left\{
+        \begin{aligned}
+        &t \in [t_d, t_d + 20] \\
+        &0 \leq s^*(t) \leq 1 \\
+        &\|\vec{w}(t) - s^*(t)\vec{d}(t)\| \leq R
+        \end{aligned}
+        \right.
+        \label{eq:shielding_conditions}
+    \end{equation}
+
+
+    \subsubsection*{二.对于有体积的目标分析}
+    在真实的物理环境之中，有效遮蔽的本质在于考虑目标的空间几何信息，即目标的体积，确保真目标的任何部分均均无法被导弹的探测系统观测到。\par
+    因此，我们采用16 点动态轮廓采样，进一步构建出有效完全遮蔽的数学模型如下：
+    \begin{enumerate}[label=\arabic*.]
+        \item \textbf{目标几何实体}\\
+        目标实体是定义如下的实心圆柱体 $T$：
+        \begin{equation}
+            T = \left\{ (x, y, z) \mid (x - 0)^2 + (y - 200)^2 \leq 7^2,\; 0 \leq z \leq 10 \right\}
+            \label{eq:target_cylinder}
+        \end{equation}
+    
+        \item \textbf{完全遮蔽判据依据}\\
+        从光学和几何学的角度，对完全遮蔽条件进行分析。在任意时刻 $t$，目标$ T $被烟幕云团完全遮蔽的等价条件是：
+        从导弹瞬时位置$x_{\text{M1}}(t)$ 出发，所有投射到目标实体 $T$ 上的视线，都必须先与球状烟幕相交。
+        即从 $x_{\text{M1}}(t)$ 出发，沿任意方向向量 $\vec{\omega}$ 指向目标 $T$ 的射线 $\vec{R}(s) = \vec{x}_{\text{M1}}(t) + s\vec{\omega}$，都必须与球状烟幕相交。\par
+        则有效完全遮蔽依据为：
+        \begin{equation}
+            \forall \vec{\omega} \in \Omega_T,\quad s_{\text{s}}(\vec{\omega}) \leq s_{\text{t}}(\vec{\omega})
+            \label{eq:complete_shielding}
+        \end{equation}
+
+        其中，$\Omega_T$ 代表了从 $M(t)$ 能够看到目标实体 $T$ 的所有方向向量的集合。$s_{\text{s}}(\vec{\omega})$ 为该射线与球状烟幕的首次相交的点对应的距离参数。
+        $s_{\text{t}}(\vec{\omega})$ 为该射线与目标圆柱体的首次交点对应的距离参数。
+        \item \textbf{动态采样的高效计算策略}\\
+        检验覆盖目标无限多条视线射线的计算成本极大，该问题的关键在于判断一个圆柱体是否被遮蔽，所以只需要考虑观测点视角下的轮廓线是否被完全遮蔽。因此采用动态轮廓关键点采样的策略来代替对于目标表面的穷举检验。
+        该策略在圆柱体上、下顶盖的边缘上各选取8个点，共16个点。这些点的角向分布均为动态对齐的，从而确保采样点始终能代表导弹视角观察到的目标轮廓的关键位，对遮蔽状态做出精确的判断。
+
+    \end{enumerate}
+
+
+    \subsubsection{模型求解方法}
+
+    有效遮蔽模型的约束条件如\cref{eq:shielding_conditions}所示，其是一个关于时间$t$的非线性的不等式组，由于涉及到时间$t$的复杂的函数，难以直接通过解析方法求解出满足条件的时间区间 $[t_s, t_e]$。因此采用数值方法进行求解。\par
+    以固定的步长遍历时间同时累加有效时间，会引起离散化误差，不能满足高精度的要求。采用高精度边界探测算法，即先使用固定的步长粗略的进行扫描，再使用二分法对确定出的边界进行精确的求解。如附件：所示。算法流程如下：
+    \par
+    
+     
+    
+
+    \subsubsection{模型的求解与结果分析}
+
+
+
+    将上述算法通过python进行编程实现，同时带入问题一给定的确定参数。得到中间计算结果如下：\par
+    导弹速度矢量 $\vec{v}_{M_1} = (-298.51,\, 0,\, -29.85) \text{m/s}$。\par
+    烟幕弹起爆点 $C_0 = (17188.0,\, 0,\, 1736.496)$，由\cref{eq6}和\cref{eq7}计算得到。
+    
+    上述的中间计算结果将代入算法之中，在烟幕的有效生命周期内，计算出存在一个且仅有一个连续的有效遮蔽区间，计算结果如\cref{tab:shielding_time}所示:
+        \begin{table}[H]
+            \centering
+            \caption{有体积的目标分析的遮蔽时间区间}
+            \begin{tabular}{|c|c|}
+                \hline
+                \textbf{时刻} & \textbf{数值 (s)} \\
+                \hline
+                遮蔽开始时刻 $t_{\text{s}}$ & $8.013006$ \\
+                \hline
+                遮蔽结束时刻 $t_{\text{e}}$ & $9.418516$ \\
+                \hline
+            \end{tabular}
+            \label{tab:shielding_time}
+        \end{table}
+    
+
+
+
+
+    $t_{\text{s}}$ 和 $t_{\text{e}}$ 两个时刻均满足\cref{eq:shielding_conditions}的约束，因此在考虑有体积分析时，烟幕干扰弹对导弹 M1 的总有效遮蔽时长为$T_e$为：
+    \begin{equation}
+        T_{\mathrm{e}} = t_e - t_s \approx 9.418516 - 8.013006 = 1.405510 \text{ s}
+        \label{eq:effective_time}
+    \end{equation}
+
+
+
+    
+    对于此前考虑的，烟雾对目标遮挡不完全的情况，我们可以在圆柱的中心取点，遮挡中心即可近似视为遮挡住了目标体积的一半，计算单个采样点，来代表将烟雾对目标遮挡不完全也计入的情况。\par
+    单个采样点分析和有体积的目标分析的对比结果如\cref{tab:shielding_time_comparison}所示:
+    \begin{table}[H]
+        \centering
+        \caption{两种情况之下的遮蔽效果对比}
+        \begin{tabular}{lccc}
+            \toprule
+            \textbf{评估项目} & \textbf{单个采样点分析} & \textbf{有体积的目标分析} & \textbf{绝对差异} \\
+            \midrule
+            遮蔽开始时刻 $t_{\text{s}}$ (s) & 8.013006 & 8.056144 & +0.043138 \\
+            遮蔽结束时刻 $t_{\text{e}}$ (s)   & 9.418516 & 9.448088 & +0.029572 \\
+            总有效遮蔽时长 $T_{\text{e}}$ (s) & 1.405510 & 1.391944 & -0.013566 \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:shielding_time_comparison}
+    \end{table}
+    
+    
+    
+    由\cref{tab:shielding_time_comparison}可以得到，质点近似模型和实体完全遮蔽模型的绝对差异仅为 $0.0136 \text{s}$，相对误差约为 $0.97\%$。
+    对于单个采样点的分析和有体积的目标分析两者差距很小，在后续的问题中，为了有更严谨的模型表述以及精确的答案求解，应采用有体积的目标分析，即遮挡全部采样点的策略。
+    
+    所以，采纳烟幕干扰弹对M1的有效遮蔽时长为$1.391944s$。
+    \clearpage 
+
+  
+   
+
+    
+  
+
+    \subsection{问题二模型的建立和求解}
+    \subsubsection{问题二分析}
+    问题二是利用无人机FY1投放1枚烟幕干扰弹对来袭导弹M1进行干扰，找出一套最优的投放策略，使得其对真目标的有效遮蔽时长最长。与问题一给定的确定情况不同，问题二是一个典型的优化问题，需要确定一组最优的决策变量，包括无人机FY1的飞行方向、飞行速度，以及烟幕干扰弹投放点和烟幕干扰弹起爆点。\par
+    因此，应该建立最大化有效遮蔽时长为目标的非线性优化模型，同时该模型应该满足约束条件：无人机的速度范围以及物理环境的限制。沿用问题一中建立的有体积的实体目标完全屏蔽模型，通过差分优化算法求解。\par
+
+    
+    
+    \subsubsection{最长遮蔽时间优化模型的建立}
+    基于上述问题二分析，建立一个具有约束条件的非线性优化模型，通过调整无人机的飞行和烟幕干扰弹的投放参数，寻找出能够使得总有效遮蔽时长最大的最优的策略。
+    
+
+    \subsubsection*{1.决策变量的定义}
+    为完整描述无人机的飞行和烟幕干扰弹的投放参数的调整策略，定义以下四个核心决策变量：
+    \begin{itemize}[label=$\circ$, leftmargin=30pt, itemsep=5pt]
+        \item 无人机飞行方向角 $\theta$：无人机在 $xy$ 平面内的飞行方向，定义为与 $x$ 轴正方向的夹角，单位为$rad$。其飞行方向向量可表示为 $(\cos\theta,\, \sin\theta,\, 0)$。
+        \item 无人机飞行速度 $v$：无人机匀速直线飞行的速度大小，单位为 $m/s$。
+        \item 投放延迟时间 $t_r$：无人机从 $t = 0$ 时刻受领任务开始，到投放烟幕弹的准备时间，单位为 $s$。
+        \item 烟幕弹引信时间 $t_f$：烟幕弹从被投放到起爆的飞行时间，单位为 $s$。
+    \end{itemize}
+    将上述的变量作为决策参数，记为$X = (\theta,\, v,\, t_r,\, t_f)$。
+    \subsubsection*{2.目标函数的定义}
+    问题二的优化目标为最大化总有效遮蔽时长$T_e$，该时长的计算基于问题一中建立的实体目标完全屏蔽模型计算得到。即在烟幕有效区间$[t_d,\, t_d + 20]$内，对于任意一组给定的决策参数$(\theta,\, v,\, t_r,\, t_f)$，其对应的总有效遮蔽时长 $T_e$的计算过程如：
+    \begin{enumerate}[label=\arabic*.,leftmargin=30pt, itemsep=5pt]
+        \item 确定烟幕弹起爆时刻 $t_d = t_r + t_f$。
+        \item 在烟幕有效工作窗口 $[t_d,\, t_d + 20]$ 内，通过高精度数值算法，求解出所有满足完全遮蔽的连续时间子区间 $[t_{s,i},\, t_{e,i}]$。
+        \item 将所有子区间的时长求和，得到总有效遮蔽时长 $T_e$。
+    \end{enumerate}  
+
+    根据上述的计算的过程我们可以将目标函数表示为：
+    \begin{equation}
+        \max T_e(\theta,\, v,\, t_r,\, t_f) = \sum_i (t_{e,i} - t_{s,i})
+        \label{eq:objective_function}
+    \end{equation}
+
+
+    \subsubsection*{3.约束条件}
+    决策变量的必须满足以下的约束限制：
+
+    \begin{enumerate}[label=\arabic*.,leftmargin=30pt, itemsep=5pt]
+        \item \textbf{无人机速度约束}：
+        \begin{equation}
+            70 \leq v \leq 140
+            \label{eq:velocity_constraint}
+        \end{equation}
+    
+        \item \textbf{时间非负约束}：投放延迟时间和引信时间不能为负。
+        \begin{equation}
+            t_r \geq 0, \quad t_f \geq 0
+            \label{eq:time_nonnegative}
+        \end{equation}
+    
+        \item \textbf{起爆高度约束}：烟幕弹必须在空中起爆，即起爆点的 $z$ 坐标必须大于等于 0。烟幕弹的起爆点初始坐标 $\vec{C}_0 = (x_{c0}, y_{c0}, z_{c0})$ 由无人机的运动和烟幕弹的自由落体运动共同决定，
+        投放点位置为：
+        \begin{equation}
+            \vec{P}_r = \vec{P}_0 + \vec{v}_{FY1} \cdot t_r
+            \label{eq:release_point}
+        \end{equation}
+        起爆点位置为：
+        \begin{equation}
+            \vec{C}_0 = \vec{P}_r + \vec{v}_{FY1} \cdot t_f - \frac{1}{2} g t_f^2 \vec{e}_z
+            \label{eq:detonation_point}
+        \end{equation}
+        
+        其中，$\vec{v}_{FY1} = v \cdot (\cos\theta,\, \sin\theta,\, 0)$。因此，对 $z$ 坐标分量有：
+        \begin{equation}
+            z_{c0} = z_{F0} - \frac{1}{2} g t_f^2 \geq 0
+            \label{eq:z_coordinate}
+        \end{equation}
+        由此可得引信时间 $t_f$ 的上限：
+        \begin{equation}
+            0 \leq t_f \leq \sqrt{\frac{2 z_{F0}}{g}}
+            \label{eq:time_limit}
+        \end{equation}
+        其中 $z_{F0} = 1800\,\text{m}$ 为无人机的初始高度。
+        
+    \end{enumerate}
+    
+
+
+    \subsubsection{模型求解方法}
+    模型的求解流程图如\cref{fig:problem2_flowchart}所示:
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\textwidth]{figures/2/liu.png}
+        \caption{问题二最优化模型的构建与求解流程图}
+        \label{fig:problem2_flowchart}
+    \end{figure}
+
+    目标函数 $T_e(\theta,\, v,\, t_r,\, t_f)$ 是由几何判断和数值积分计算得到的复杂函数。其表达式未知，且为非线性函数，很有可能存在多个局部最优解。针对问题2的情况，我们选择了选择了采用差分进化算法，结合局部搜索进行精确化，构造混合优化的策略\par
+
+    根据分析，计了两阶段混合优化策略：首先采用带有多起点重启机制的差分进化算法进行全局范围的粗略搜索，快速定位区域；然后，对得到的全局最优候选解，采用随机邻域搜索算法进行局部精化，获得高精度的最终解。\par
+    \subsubsection*{1.基于差分进化算法的全局搜索}
+    采用差分进化算法，并设置多次重启机制。每次重启都采用不同的随机种子来初始化种群。在解空间之中进行快速搜素，避免局部最优的情况，同时锁定一个或多个包含全局最优解的区域。同时为了有较高的计算效率，对目标函数评估采用相对较大的步长和较低的精度。\par
+    \subsubsection*{2.基于随机邻域搜索算法的局部精化}
+    将第一阶段找到的最优候选解作为初始点，采用高精度的局部随机搜索算法。此算法在最优候选解的邻域内进行精度较高的搜索，使用高精度的目标函数进行评估，对最优解进行微调，获得更高的数值精度。\par
+   
+
+
+    \subsubsection{问题求解结果与分析}
+    采用上述混合智能优化算法，通过Python编程实现并求解该模型。经过5次独立的全局搜索和局部精化后，得到最优策略的参数以及相关结果如\cref{tab:problem2_optimal}所示。
+   
+    
+    \begin{table}[H]
+        \centering
+        \caption{问题二最优投放策略与结果}
+        \renewcommand{\arraystretch}{1.2} % 增加行高
+        \begin{tabular}{lcc}
+            \toprule
+            \textbf{变量} & \textbf{数值} & \textbf{单位} \\
+            \midrule
+            无人机飞行方向角 $\theta$ & $0.120589$ & rad  \\
+            无人机飞行速度 $v$ & $139.8119$ & m/s \\
+            投放延迟时间 $t_r$ & $0.0000$ & s \\
+            烟幕弹引信时间 $t_f$ & $0.7412$ & s \\
+            烟幕弹投放点坐标 & $(17800.0,\, 0.0,\, 1800.0)$ & m \\
+            烟幕弹起爆点坐标 & $(17902.9,\, 12.5,\, 1797.3)$ & m \\
+            烟幕弹起爆时刻 $t_d$ & $0.7412$ & s \\
+            最大有效遮蔽时长 $T_e$ & $\mathbf{4.5884}$ & s \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:problem2_optimal}
+    \end{table}
+
+    如\cref{tab:problem2_optimal}所示，最优策略投放延迟时间 $t_r = 0$ s，飞行速度 $v = 139.8119$ m/s，非常接近其速度最大值$140 m/s$。说明，无人机在受到指令后立即投放烟幕弹，并以最大速度飞行。该策略让烟幕弹具有尽可能大的初始水平速度，从而更快到达预定的拦截空域。\par
+    无人机的飞行方向角为 $6.909^\circ$，并非直指假目标$0^\circ$。该微小的方向角，让无人机朝向真目标所在的一侧进行飞行，将烟幕弹投放在导弹M1飞行路径与真目标视线之间的关键位置上，来最大化烟幕的几何遮蔽。\par
+    引信时间 $t_f$ 为$0.7412s$，说明烟幕弹在脱离无人机后很快起爆。根据起爆点坐标位置，烟幕在接近1800米的高空形成，$1797.3/3 \approx 600s >> 20s $ ，说明有足够的时间匀速下沉，确保烟幕云团在屏蔽窗口持续发挥作用。
+
+    \subsection{问题三模型的建立和求解}
+    \subsubsection{问题三分析}
+    问题三将烟幕干扰弹的投放数量上升到3枚，，对来袭的导弹M1进行干扰，要求给出烟雾干扰弹在这种情况下的投放策略。根据result1.xlsx分析，仍然需要确定无人机FY1的风行方向、速度以及三枚烟幕干扰弹的投放和起爆的参数。目标仍然与问题二相同，、
+    使其对真目标的总有效的遮蔽时长最大化。与问题二的单枚投弹相比，问题三的多枚投弹可能出现多团烟雾同时遮挡的情况。故计算总遮挡时间时，需要将枚烟幕弹形成的有效遮蔽时间区间的并集，并不是时间的求和。\par
+    这仍然是一个维度较问题二变大的非线性优化问题，问题三的决策变量应该考虑无人机的风行方向和速度、以及三枚干扰弹各自的投放时间和引信时间，决策变量之间又存在复杂的耦合关系。该模型仍然需要满足无人机速度范围、两枚弹最小投放间隔等物理约束。据此可知，目标函数仍然是决策变量的复杂函数，仍然可能存在更多的局部最优解，
+    应建立出一个更为全面的多弹协同优化模型进行智能优化算法求解。
+    
+    \subsubsection{多次投弹问题优化模型的建立}
+    \subsubsection*{1.决策变量的定义：}
+    首先要定义出一组能够完整表示任意一种投放策略的决策变量，通过调整其来寻找最优解。因此构建出了一种八维的决策向量 $\mathbf{X}$： 
+    \begin{equation}
+        \mathbf{X} = (\theta,\, v,\, t_1,\, \Delta t_{12},\, \Delta t_{23},\, t_{f1},\, t_{f2},\, t_{f3})^T
+        \label{eq:decision_vector}
+    \end{equation}
+    其中：
+    \begin{itemize}
+    [label=$\circ$]
+    \item 飞行方向角 $\theta$：无人机的飞行方向角，定义为其与 $x$ 轴正方向的夹角，其取值区间为 $[-\pi,\, \pi]\,\text{rad}$。
+    \item 飞行速度 $v$：无人机匀速直线飞行时的速度大小，取值区间为 $[70,\, 140]\,\text{m/s}$。
+    \item 首弹投放时间 $t_1$ [s]：自 $t = 0$ 时开始，到第一枚干扰弹被投放的时刻结束，要求 $t_1 \geq 0$。
+    \item 投放间隔 $\Delta t_{12}$ [s]：第一枚与第二枚干扰弹的投放时间之差，要求 $\Delta t_{12} \geq 1$。
+    \item 投放间隔 $\Delta t_{23}$ [s]：第二枚与第三枚干扰弹的投放时间之差，要求 $\Delta t_{23} \geq 1$。
+    \item 引信时间 $t_{f1}$、$t_{f2}$、$t_{f3}$ [s]：三枚干扰弹各自的引信时长，要求落地前满足 $0 < t_{fi} \leq \sqrt{\frac{2Z_0}{g}}$。
+    \end{itemize}
+    \par
+    上述的八个基本决策变量构成了我们优化问题的自变量，一旦这些自变量的值确定，整个过程的运动学过程便可以确定。\par
+    由决策变量推导完整运动学过程如下：
+    \paragraph{1.无人机的轨迹方程：}\par
+    对于给定的飞行参数$(\theta,\, v)$，则速度向量为速度向量为 $\vec{v}_F = (v \cos\theta,\, v \sin\theta,\, 0)$。无人机FY1的运动轨迹$\vec{F}(t)$能够得到：
+    \begin{equation}
+        \vec{F}(t) = \vec{F}_0 + \vec{v}_F \cdot t
+        \label{eq:position_F}
+    \end{equation}
+    
+    \paragraph{2.投放时刻与位置的确定：}\par
+    可以由\cref{eq:drop_times}带入时序参数，求得三枚干扰弹的投放时刻$t_{\mathrm{drop},i}$：
+    
+    \begin{equation}
+        \left\{
+        \begin{aligned}
+        t_{d,1} &= t_1 \\
+        t_{d,2} &= t_1 + \Delta t_{12} \\
+        t_{d,3} &= t_1 + \Delta t_{12} + \Delta t_{23}
+        \end{aligned}
+        \right.
+        \label{eq:drop_times}
+    \end{equation}
+    将\cref{eq:drop_times}得到的时刻，代入到无人机轨迹方程，则能够得到每个干扰弹投放时的三维空间坐标，即：
+    \begin{equation}
+        P_{d,i} = F(t_{d,i})
+        \label{eq:drop_position}
+    \end{equation}
+    \paragraph{3.起爆的时刻和位置：}\par
+    依据引信参数 $(t_{f1}, t_{f2}, t_{f3})$，可以确定三枚干扰弹的起爆时刻
+    \begin{equation}
+        t_{a,i} = t_{d,i} + t_{fi}
+        \label{eq:activation_time}
+    \end{equation}
+    干扰弹在抛出之后做抛体运动，且初始的速度与无人机速度相同均为$v_F$。由此，则可以由第$i$枚干扰弹的投放点、无人机速度和引信时间来计算出其起爆点的坐标$P_{a,i}$,即：
+    \begin{equation}
+        P_{a,i} = P_{d,i} + v_F \cdot t_{fi} - \frac{1}{2} g t_{fi}^2 \vec{e}_z
+        \label{eq:activation_position}
+    \end{equation}
+    \par
+    上述3步将八维决策向量 $\mathbf{X}$ 与 三个干扰弹形成的烟幕云团的起爆时刻与起爆点坐标形成映射关联。
+
+    \subsubsection*{2. 目标函数的定义}
+    问题三的优化目标仍然是找出一个最优的决策向量 $\mathbf{X}$，同时使得三枚干扰弹产生的总有效遮蔽时长$T_t$最大。\par
+    对于给定的决策向量 $\mathbf{X}$，可以先计算出干扰弹$i$起爆时刻与起爆点。然后，使用在问题一中建立的实体目标完全屏蔽模型，以高精度边界探测算法算出第 $i$ 枚弹所能提供的有效遮蔽时间区间集合 $I_i(\mathbf{X})$。\par
+    总有效遮蔽时长的计算并不是三个干扰弹时长的相加，而是其在时间轴上所能够覆盖的并集的总长度。该定义更能够真实反映有效屏蔽时间，规避多个烟雾云团同时产生生效时的重复计算的问题。\par
+    可以将目标函数 $T_{\mathrm{t}}(\mathbf{X})$ 定义为三个区间集合并集的测度计算，则目标函数则为：
+    \begin{equation}
+        \max_{\mathbf{X} \in D} T_{\mathrm{t}}(\mathbf{X}) = \mu\left( \bigcup_{i=1}^{3} I_i(\mathbf{X}) \right)
+        \label{eq:optimization_problem}
+    \end{equation}、
+    \par
+    其中 $D$为可行决策空间，$\mu$为测度函数。
+    
+   \subsubsection*{3.约束条件}
+   对于决策变量的所有约束条件整合并定义为一个八维决策向量 $\mathbf{X}$ 的可行域 $D$，任意一个最优策略必是该集合中的元素。
+   
+   决策向量 $\mathbf{X} = (\theta,\, v,\, t_1,\, \Delta t_{12},\, \Delta t_{23},\, t_{f1},\, t_{f2},\, t_{f3})^T$ 必须满足以下条件：
+   \[
+   \mathcal{D} = \left\{ \mathbf{X} \in \mathbb{R}^8 \;\middle|\;
+   \begin{aligned}
+   & 70 \leq v \leq 140 && \text{(无人机速度性能约束)} \\
+   & \Delta t_{12} \geq 1,\quad \Delta t_{23} \geq 1 && \text{(多弹投放间隔约束)} \\
+   & t_1 \geq 0 && \text{(投放时间非负约束)} \\
+   & 0 < t_{fi} \leq \sqrt{2Z_0/g},\quad i = 1,2,3 && \text{(引信时间约束)}
+   \end{aligned}
+   \right\}
+   \]
+
+
+   上述可行域 $\mathcal{D}$ 为优化问题划定了确切边界。具体而言：
+    \begin{itemize}
+        \item 第一条约束，$70 \le v \le 140$ m/s，无人机必须在限定速度区间内飞行。
+        \item 第二条和第三条约束，$\Delta t_{12} \ge 1, \Delta t_{23} \ge 1$ 及 $t_1 \ge 0$，投放时序的合理。
+        \item 第四条约束，$0 < t_{fi} \le \sqrt{2Z_0/g}$，确保烟幕弹在空中爆炸。
+    \end{itemize}
+    
+    \subsubsection{模型求解方法}
+   模型算法求解流程图如\cref{fig:algorithm}所示:
+   \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\textwidth]{figures/3/liu.png}
+        \caption{问题三算法流程图}
+        \label{fig:algorithm}
+    \end{figure}
+
+
+   由于问题三的决策空间由问题二的四维扩展为八维，这导致搜索空间的维度和复杂性呈指数级增长，更易陷入局部最优。因而，求解算法也在第二问基础上做了改进。
+   我们借鉴了JADE算法的思路，引入了参数自适应机制。使得JADE算法可以根据每一代中成功个体的统计信息，实时、自动地调整F和CR的生成分布。这使得算法能够在搜索早期进行广泛探索，在后期则精细收敛，更适用于复杂投弹策略问题，使其不既容易陷入局部最优，也可以精确锁定投弹的最优策略。\par
+   此外，由于八维优化问题的评估函数计算成本极高，且包含了多重重启和大量的迭代，为了在可接受的时间内完成求解，我们在MATLAB代码中大量使用了parfor并行计算，以确保我们能够得到三弹协同干扰问题找到高精度的最优策略。\par
+   
+    \subsubsection{问题求解结果与分析}
+    
+    
+    最终的三个干扰弹协同干扰策略执行结果如\cref{tab:problem3_results}所示:
+    \begin{table}[H]
+        \centering
+        \caption{问题三最优投放策略与结果}
+        \renewcommand{\arraystretch}{1.2}
+        \resizebox{\textwidth}{!}{ % 调整表格宽度适应页面
+        \begin{tabular}{cccccc}
+            \toprule
+            \multicolumn{2}{c}{无人机参数} & 干扰弹编号 & 投放点坐标 & 起爆点坐标 & 有效时长(s) \\
+            \cmidrule(lr){1-2}
+            方向(°) & 速度(m/s) &  & (x, y, z) & (x, y, z) &  \\
+            \midrule
+            \multirow{3}{*}{5.782} & \multirow{3}{*}{97.23} & 1 & (17800, 0, 1800) & (17805, 0.8, 1799.98) & 2.755 \\
+             &  & 2 & (17896, 16.5, 1800) & (17901, 17.4, 1799.98) & 3.586 \\
+             &  & 3 & (25561, 1338, 1800) & (25566, 1339, 1799.98) & 0 \\
+            \bottomrule
+        \end{tabular}
+        }
+        \label{tab:problem3_results}
+    \end{table}
+    
+    三枚干扰弹的遮蔽时长区间和协同遮蔽总时长的计算结果如表所示：
+    
+    \begin{table}[H]
+        \centering
+        \caption{问题三遮蔽效果分析}
+        \begin{tabular}{lll}
+            \toprule
+            干扰弹 & 有效遮蔽区间 (s) & 描述 \\
+            \midrule
+            G1 & [4.632, 7.387] & 第1枚弹遮蔽区间 \\
+            G2 & [1.050, 4.636] & 第2枚弹遮蔽区间 \\
+            G3 & $\emptyset$ & 第3枚弹无有效区间 \\
+            \midrule
+            \textbf{总计} & \textbf{[1.050, 7.387]} & \textbf{协同总遮蔽区间} \\
+            \textbf{} & \textbf{6.337 s} & \textbf{协同总有效时长} \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:problem3_shielding}
+    \end{table}
+    由\cref{tab:problem3_results}可知，无人机FY1以$97.23m/s$的速度进行飞行，其飞行方向与$x$轴正方向夹角为$5.78°$，该飞行策略为后续烟幕遮蔽最长时间奠定基础。\par
+    由\cref{tab:problem3_parameters}可以得出，无人机FY1在受领任务后0.05s内投放G1，并在1秒最小间隔后投放G2，这种投放的顺序，保证了能够建立出连续的遮蔽区间。从\cref{tab:shielding_time}可以看出后投放的G2干扰弹，因其引信时间极短，几乎投放后立即起爆，在$[1.050, 4.636]$形成第一段屏蔽，在几乎结束的
+    同一时刻，由于G1的引信时间较长，在空中经过自由落体之后，在$4.632s$时开始，延续遮蔽至$7.387s$，此种连续的遮蔽策略，在追求时长最大化的并集目标下，远比任何让两枚弹丸效果在时间上重叠的策略更为优越。\par
+    其衔接的可视化图如\cref{fig:shixu}所示:
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth,keepaspectratio]{figures/3/Un.png}
+        \caption{G1与G2的时序接力示意图}
+        \label{fig:shixu}
+        \vspace{6pt}
+    \end{figure}
+    由图\cref{fig:shixu}可以看出，G1与G2的衔接十分紧密，几乎无缝衔接。使两个独立的遮蔽窗口进行了拼接，形成了更长的连续遮蔽时间。这一时序上的协同效果如\cref{fig:shengli}所示:同时，又观察出第三枚烟幕弹的有效干扰时长为零。这一结果并非JADE优化算法陷入局部最优或求解失效，而是由该问题内在的几何与物理规律所决定的必然结果。\par
+
+    我们可以把拦截方案分为迎头拦截策略与伴飞护航策略。前者是无人机以最大或接近最大的速度，向导弹来袭方向拦截，选后者则是让无人机顺着导弹的飞行方向夹角较小，试图在一段航程内与导弹“并行”飞行。
+    两种策略的几何原理图如\cref{fig:intercept_strategies}所示：
+
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\textwidth]{figures/3/new.png}
+        \caption{两种基本拦截策略的几何原理对比图}
+        \label{fig:intercept_strategies}
+    \end{figure}
+    导弹相对目标的速度为 \(|v| \approx 300\ \text{m/s}\)。视线单位向量的角速度满足：
+    \begin{equation}
+        \omega(t) = \frac{\|\mathbf{r}(t) \times \mathbf{v}\|}{\|\mathbf{r}(t)\|^2} \propto \frac{1}{\|\mathbf{r}(t)\|^2}
+        \label{eq:angular_velocity_relation}
+    \end{equation}
+    因此，导弹越靠近目标，视线转动越快。故应把起爆位置前置到导弹还很远、$ω$仍很小的阶段，才能获得更长的单团遮蔽。反之若尝试在末段“伴飞护航/顺次追放”，$ω$急剧增大，无人机仅 $70 - 140\ \text{m/s}$的速度无法跟上视线走廊的横向扫速，更易脱靶。\par
+    而第三枚烟幕弹的有效干扰时长为零并非算法失效，而是几何上已不可达：由 result1.xlsx 可读出第三枚的起爆时刻约为:
+    \begin{equation}
+        t_{\text{act},3} \approx 8.49\ \text{s}
+        \label{eq:act_time_3}
+    \end{equation}
+    此时导弹的$x$坐标约为：
+    \begin{equation}
+        x_L(t_{\text{act},3}) \approx 17467\ \text{m}
+        \label{eq:x_L_act3}
+    \end{equation}
+    而第三团烟幕的起爆点$x$坐标为:
+    \begin{equation}
+        x_{P,3} \approx 18985\ \text{m}
+        \label{eq:x_P3}
+    \end{equation}
+    两者在$x$方向的差为，
+    \begin{equation}
+        x_{P,3} - x_L(t_{\text{act},3}) \approx 1518\ \text{m} \gg R(= 10\ \text{m})
+        \label{eq:distance_comparison}
+    \end{equation}
+    随后 20 s 的活跃期内，导弹继续向负$x$方向高速推进，这一差距只会扩大，使得拦截脱靶。\par
+    综上，第三枚烟幕弹的零有效时长并非算法的缺陷，将烟幕弹分配给第三次远距离、晚时间的投放是无效的，从而给出了一个总遮蔽时间最大化的、符合物理规律的最优策略。\par
+
+
+   
+
+    \subsection{问题四模型的建立和求解}
+    \subsection{问题四分析}
+    问题四中指出利用无人机FY1、FY2、FY3各自投放一枚烟幕干扰弹，通过协同对导弹M1进行干扰，目标仍然与问题二、问题三相同，设计最优的投放策略，使得对真目标的总遮蔽效果最大化。\par
+    但是问题四的核心不再是优化单个烟幕干扰弹的投放的策略，而是同时考虑三个无人机分别投放的三枚烟幕干扰弹，同时对三个烟幕弹形成的遮蔽时间序列的并集进行优化。再者应该沿用问题二的思路，每个无人机有飞行方向角$θ$、速度 $v$、投放延迟 $t_r$和引信时间 $t_f$,则其对应的总的决策变量应该累计为12个。由于问题四较之前的问题，决策变量维度再次升高，优化的目标函数变得更为复杂，就应该继续设计更为先进的智能算法。
+    \subsubsection{多无人机协同干扰优化模型}
+    问题四多无人协同干扰时的初始场景如\cref{fig:problem4_initial_scene}所示:
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\textwidth]{figures/4/pos.png}
+        \caption{问题四多无人协同干扰时的初始场景示意图}
+        \label{fig:problem4_initial_scene}
+    \end{figure}
+    为了解决此高维协同优化问题，建立一个与问题二，问题三相似的以总有效遮蔽时间并集为目标的优化模型。\par
+    
+    \subsubsection*{1.决策变量的定义}
+
+    
+    在问题四中对三架无人机SY1、SY2和SY3的投放策略构建出对应的决策变量$\mathbf{X}$。对于每一项任务中的无人机$i$，$i=1,2,3$分别对应无人机FY1、FY2和FY3，将其所有的决策向量共同构建一个12维的决策变量决策变量$\mathbf{X}$：
+    \begin{equation}
+        \mathbf{X} = (\theta_1, v_1, t_{r,1}, t_{f,1}, \theta_2, v_2, t_{r,2}, t_{f,2}, \theta_3, v_3, t_{r,3}, t_{f,3})
+        \label{eq:decision_vector_X}
+    \end{equation}
+    
+    $θ_i$与之前决策变量意义相同均为飞行方向角，同样$v_i$为飞行速度，，而$t_{r,i}$为投放延迟，$t_{f,i}$为引信时间。
+    由此，$\mathbf{X}$成功完成对三驾无人机风行策略的定义。
+    \subsubsection*{2. 目标函数的定义}
+    首先，将每一架无人机看作一个单体对其进行遮蔽评估。
+    对于给定的决策向量$\mathbf{X}$，可以分解为对应无人机$i$的子向量$\mathbf{X}_i$，同样利用问题一中定义的实体目标完全遮蔽模型，从而通过模型计算出每一架无人机对应子向量$\mathbf{X}_i$的有效遮蔽区间，其构成一个对应的区间结合：
+    \begin{equation}
+        \mathcal{I}_i(\mathbf{X}_i) = \left\{ [t_{s,k}, t_{e,k}]_i \,\bigg|\, \text{在时间段内满足完全遮蔽条件} \right\}
+        \label{eq:遮蔽时间段集合}
+    \end{equation}
+    之后，再考虑三架无人机之间的协同作用。同样采用以往问题中的并集运算。取所有时间遮蔽区间的并集，得到总共的有效遮蔽区间$I_{\text{t}}$：
+    \begin{equation}
+        \mathcal{I}_{\text{t}}(\mathbf{X}) = \bigcup_{i=1}^{3} \mathcal{I}_i(\mathbf{X}_i)
+        \label{eq:总遮蔽区间}
+    \end{equation}
+   从而最终得到的优化目标函数为：
+   \begin{equation}
+    \max_{\mathbf{X}} \quad T_{\text{t}}(\mathbf{X}) = \mu(\mathcal{I}_{\text{t}}(\mathbf{X}))
+    \end{equation}
+    \subsection*{3.约束条件}
+    问题四中的决策变量$\mathbf{X}$，对于其每一个分类也有与之前问题相同的严格的约束条件。\par
+    对于每一架无人机的速度 \( v_i \) 的约束与之前的问题相同，在区间 \([70, 140]\) 内，即 \( v_i \in [70, 140] \)。对于每一架无人机的飞行方向 \( \theta_i \) 应约束在区间 \([-\pi, \pi]\) 内，即 \( \theta_i \in [-\pi, \pi] \)。延迟投放时间 \( t_{r,i} \) 同样要求非负，即 \( t_{r,i} \geq 0 \)；引信时间 \( t_{f,i} \) 仍然要求约束在区间 \([0, \sqrt{2 z_{0,i} / g}]\) 内，即 \( t_{f,i} \in [0, \sqrt{2 z_{0,i} / g}] \)。
+
+    \subsubsection{模型求解方法}
+    在问题二中对于单个无人机FY1，采用标准的差分进化算法，成功求解出了决策空间为思维时的最优化的策略参数。然而
+    问题四中当三个无人机协同作用时，模型的决策变量的维度由四维变为十二维，搜索空间的复杂度指数级增加，从而导致标准的DE算法不能适用。同样存在大量局部最优解，以及标准的差分遗传算法的性能被$(F,CR)$参数的选取影响性能，十二维的难以进行手动寻参。\par
+    基于上述的分析，对问题二的算法进行升级改造，首先将经典DE升级为JADE，因为JADE能够在优化的过程中自适应的调整F和CR参数，进一步提升鲁棒性。在初始化时，由标注的随机初始化升级为启发式种子点生成，由导弹M1的飞行路径出发，反向推演出在此位置有效遮蔽的无人机的飞行参数，加速算法收敛\par
+    再者，在精度方面，在JDEA在多重重启得到高质候选解后，以该解为中心，采用模拟退火局部搜索法进行精调，逐步提升精度。
+
+    \subsubsection{求解结果与策略分析}
+    通过执行上述混合智能优化算法，我们得到了针对问题四的最优协同干扰策略如\cref{tab:uav_cooperative_strategy}所示:
+    \begin{table}[htbp]
+        \centering
+        \caption{三架无人机协同干扰最优策略}
+        \small
+        \renewcommand{\arraystretch}{1.1}
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{cccccc}
+            \toprule
+            编号 & 方向角(°) & 速度(m/s) & 投放点坐标 (x, y, z) & 起爆点坐标 (x, y, z) & 单弹有效时长(s) \\
+            \midrule
+            FY1 & 178.53 & 114.26 & (17794.81, 0.13, 1800.00) & (17436.94, 9.29, 1751.89) & 4.510 \\
+            FY2 & 310.63 & 140.00 & (12834.28, 427.73, 1400.00) & (13179.99, 24.85, 1329.54) & 3.954 \\
+            FY3 & 73.83 & 137.06 & (6876.04, 20.85, 700.00) & (6895.38, 87.55, 698.74) & 3.150 \\
+            \midrule
+            总计 & - & - & - & - & 11.614 \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:uav_cooperative_strategy_updated}
+    \end{table}
+
+    为了了解更深的无人机协同机制，将各无人机的干扰弹关键时间的节点整理如\cref{tab:uav_cooperative_strategy_timeline}所示:
+    \begin{table}[H]
+        \centering
+        \caption{协同干扰策略时序分解}
+        \renewcommand{\arraystretch}{1.2}
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{lllll}
+            \toprule
+            无人机编号 & 投放延迟时间 (s) & 引信时间 (s) & 起爆时刻 (s) & 有效遮蔽区间 (s) \\
+            \midrule
+            FY1 & 0.045 & 3.133 & 3.179 & [3.557, 8.067] \\
+            FY2 & 9.151 & 3.792 & 12.943 & [14.627, 18.580] \\
+            FY3 & 22.949 & 0.507 & 23.456 & [24.296, 27.445] \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:cooperative_strategy_timeline_updated}
+    \end{table}
+
+    由\cref{tab:uav_cooperative_strategy}可以看出，该协同策略实现了总共的有效遮蔽时长为11.614秒。\par
+    同样由\cref{tab:cooperative_strategy_timeline_updated}可以看出，无人机FY1的烟幕弹在 $t = 3.179s$ 时起爆，提供从 $t = 3.557s$ 到 $t = 8.067s$ 的第一段遮蔽,
+    FY2的烟幕弹在 $t = 12.943s$ 起爆，提供从 $t = 14.627s$ 到 $t = 18.580s$ 的第二段遮蔽,
+    FY3的烟幕弹在 $t = 23.456s$ 起爆，提供从 $t = 24.296s$ 到 $t = 27.445s$ 的第三段遮蔽。\par
+    \cref{tab:cooperative_strategy_timeline_updated}中，三架无人机都从不同的初始位置出发后，飞行路径具有差异化，这种飞行和投放策略更容易形成立体的遮蔽效果，有效应对导弹出现的机动，增强干扰的效果。
+    整个协同拦截的最终时空态势如\cref{fig:problem4_3d_trajectories}所示:
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]{figures/4/san.png}
+        \caption{问题四最优协同干扰策略三维轨迹图}
+        \label{fig:problem4_3d_trajectories}
+    \end{figure}
+
+
+
+    \subsubsection{问题五模型的建立和求解}
+    \subsubsection{问题五分析}
+    问题五给出五架无人机，同时又给出新规定，每一架无人机至多可以投放三枚烟幕干扰弹，对于导弹的数量也增加为三枚，对导弹M1,M2,M3的干扰。
+    与问题一到四不同，决策空间不仅仅是包含12维无人机飞行参数和干扰弹投放参数，还增加了哪几架无人接拦截哪几枚导弹的高纬度匹配问题，若采用暴力穷举或者单一模型的优化，计算成本高且难以收敛得到精确解。
+    考虑到问题五时一个参数量复杂数倍的多的目标优化问题，在使用数值优化方法求解最优解前，先拆解题目分析。\par
+    \subsubsection{作战策略与可行性论证}
+    根据问题五的描述，可以将问题五的多无人机的投弹的策略分解为以下两种策略：
+
+    \begin{enumerate}
+        \item \textbf{穿越式投弹策略}：让每个无人机依次飞跃导弹 \( m_1 \)、\( m_2 \)、\( m_3 \) 的航线并依次投下烟雾干扰弹。
+        \item \textbf{聚焦式投弹策略}：给每个无人机分配各自需要专注拦截的导弹。
+    \end{enumerate}
+    \par
+    接下来，以运动学估算量化问题1，即穿越式投弹策略的可行性。\par
+    \subsubsection*{1.导弹到达时间窗口的计算}
+    基于题目中给定的导弹M1,M2,M3的初始位置和速度，可以计算出各个导弹沿直线到达假目标，即到达原点的预估时间，如表\cref{tab:missile_eta_analysis}所示：
+    \begin{table}[htbp]
+        \centering
+        \caption{三枚导弹的预计到达时间分析}
+        \renewcommand{\arraystretch}{1.2}
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{ccccc}
+            \toprule
+            \begin{tabular}{c} 导弹 \\ 编号 \end{tabular} & 
+            \begin{tabular}{c} 初始位置 \\ (x, y, z) (m) \end{tabular} & 
+            \begin{tabular}{c} 初始距离 \\ d (m) \end{tabular} & 
+            \begin{tabular}{c} 速度 \\ v (m/s) \end{tabular} & 
+            \begin{tabular}{c} 预计到达时间 \\ $t_{ETA}$ (s) \end{tabular} \\
+            \midrule
+            M1 & (20000, 0, 2000) & 20099.8 & 300 & 67.0 \\
+            M2 & (19000, 600, 2100) & 19123.3 & 300 & 63.7 \\
+            M3 & (18000, -600, 1900) & 18113.2 & 300 & 60.4 \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:missile_eta_analysis}
+    \end{table}
+    
+
+    导弹M1,M2,M3预计到达的时间在$60.4s$到$62.4s$之间,说明攻击波在6.6秒内完成。拦截的关键时间窗口大约在 $t = 55s$  到 $t = 70s$ 之间。这是一个非常紧凑的15秒窗口。
+
+    \subsubsection*{2.拦截点空间跨度估算}
+    假设我们在 $t = 60\text{s}$ 左右进行拦截。
+    \begin{itemize}
+    \item $P_{M1}(60\text{s})$ 大约在 $(20000,\, 0,\, 2000) - 60 \times (298.5,\, 0,\, 29.85) \approx (2090,\, 0,\, 209)$。
+    \item $P_{M2}(60\text{s})$ 大约在 $(19000,\, 600,\, 2100) - 60 \times \vec{v}_{M2} \approx (1180,\, 220,\, 240)$。
+    \item $P_{M3}(60\text{s})$ 大约在 $(18000,\, -600,\, 1900) - 60 \times \vec{v}_{M3} \approx (60,\, -400,\, 100)$。
+    \end{itemize}
+    此时，三个导弹的位置相距甚远，水平距离（$xy$平面）都在千米级别。对应的拦截烟幕需要部署在它们和真目标 $(0,\, 200,\, 0)$ 之间。这些烟幕云团之间的空间距离同样是千米级别。
+    \subsubsection*{3.无人机速度判断}
+    假设无人机需要先去M3的拦截区域投弹，然后再去M2的拦截区域，最后去M1的拦截区域。两个拦截区域之间的空间距离至少是1-2公里。拦截M3和M2的时间点可能只差几秒钟。假设无人机在 $t_{\text{投3}} = 58\text{s}$ 投下拦截M3的弹，在 $t_{\text{投2}} = 61\text{s}$ 投下拦截M2的弹。时间间隔 $\Delta t = 3\text{s}$，在这3秒内，无人机需要飞行 $\Delta d \approx 1500\text{m}$ 的距离。
+
+    所需速度 $v = \frac{\Delta d}{\Delta t} =  500\text{m/s}$。这个速度远远超过了无人机140 m/s的最大速度限制。
+    
+    \subsubsection*{4.结论}
+    
+    综上所述穿越式投弹策略即一架无人机拦截多枚不同导弹是不可行的。\par
+    所以我们使用聚焦式投弹策略，给每个无人机分配各自需要专注拦截的导弹。但由图可知，无人机FY1就在导弹M1的航线上，因此无人机FY1专注于拦截导弹M1，剩下的四个无人机拦截四枚导弹。由图可知，无人机FY1就在导弹M1的航线上，因此无人机FY1专注于拦截导弹M1。其他无人机位于整体两侧，则距离M2近的两个无人机拦截M2，距离M3近的两个无人机拦截M3，这是空间位置选取的必然结果。在t=60s时，不这样选取的话，无人机是赶不过去。\par
+    无人机FY1对M1的最优拦截策略已在第二问中给出，我们使用和前几问类似的机器学习思路，把问题5分为拦截M2和拦截M3两个任务，单独计算。
+
+
+    \subsubsection{任务分配与分治策略}
+    由于前面叙述的穿越策略不可行，选择聚焦式投弹策略来进行求解。该策略本质上为分治思想，其是将复杂的问题分解为若干的相互独立的子任务。该种方案的正确与否，完全取决于分配任务方案的优劣。\par
+    因此为了确保合理正确的分配方案，将分配任务转化为0-1整数规划模型。该模型的优化目标为：最大化无人机群的拦截效能潜力，即确保每一架无人机都能够被指派到最容易形成有效拦截的目标。
+    \subsubsection*{1.决策变量}
+    我们定义二元决策函数 $x(j,d)$：
+    \begin{equation}
+    x(j,d) = \begin{cases}
+    1, & \text{分配无人机 } j \text{ 拦截导弹 } d \\
+    0, & \text{未分配}
+    \end{cases}
+    \label{eq:decision_function}
+    \end{equation}
+    其中 $j \in \{1,2,3,4,5\}$ 为无人机索引，$d \in \{1,2,3\}$ 为导弹索引。
+    \subsubsection*{2.定义效能权重$w_{jd}$}
+    效能权重$w_{jd}$是评估无人机$j$拦截导弹$d$的潜力的指标。
+    计算无人机$j$以最大速度$v_max$，从起点$P$ 飞抵达导弹$d$的动态变化的拦截走廊中点$P_{\text{cor},d}(t)$所需要的最早可达时间$t_{jd} $,同时这个时间点$t$满足，方程:
+
+    \begin{equation}
+        \|\mathbf{P}_{\text{cor},d}(t) - \mathbf{P}\| = v_{\text{max}} \cdot t
+    \label{eq:position_constraint}
+    \end{equation}
+
+    显然，直接将权重定义为时间的倒数：
+    \begin{equation}
+        w_{jd} = \frac{1}{t_{jd} + \epsilon}
+    \end{equation}
+
+    若由对于无人机不可完成的任务，即\cref{eq:position_constraint}无解, $w_{jd}$自然就变成了0。\par
+    
+    \subsubsection*{3.目标函数与约束条件}
+    目标是最大化所有已分配任务的效能权重之和，公式如
+
+    \begin{align}
+        \max_{x_{jd}} & \quad \sum_{j=1}^{5} \sum_{d=1}^{3} w_{jd} \cdot x_{jd} \label{obj:function} \\
+        \text{s.t.} & \quad \sum_{d=1}^{3} x_{jd} \leq 1, \quad \forall j \in \{1, \dots, 5\} \label{const:uav_limit} \\
+        & \quad \sum_{j=1}^{5} x_{jd} \geq 1, \quad \forall d \in \{1, \dots, 3\} \label{const:missile_cover} \\
+        & \quad x_{jd} \in \{0, 1\}, \quad \forall j, d \label{const:binary}
+    \end{align}
+
+    约束条件：\cref{const:uav_limit}每架无人机最多只能被分配至一个拦截目标，\cref{const:missile_cover}每枚导弹必须被分配至一架无人机进行拦截。
+
+    \subsubsection*{4.模型求解与验证}
+    使用matlab实现上述的0-1整数规划模型，输入给定的无人机和导弹初始参数，求解该模型，得到最优任务分配矩阵为$\mathbf{W} = (w_{jd})$如\cref{tab:task_assignment_weights}所示：
+    \begin{table}[H]
+        \centering
+        \caption{任务分配效能权重矩阵 ($w_{jd}$)}
+        \renewcommand{\arraystretch}{1.2}
+        \setlength{\tabcolsep}{8pt}
+        \begin{tabular}{cccc}
+            \toprule
+            & 导弹 M1 & 导弹 M2 & 导弹 M3 \\
+            \midrule
+            无人机 FY1 & 4.999975 & 0.243902 & 0 \\
+            无人机 FY2 & 0.104167 & 0.144928 & 0.078740 \\
+            无人机 FY3 & 0.044843 & 0.042553 & 0.048309 \\
+            无人机 FY4 & 0.071942 & 0.087719 & 0.059880 \\
+            无人机 FY5 & 0.068493 & 0.057471 & 0.087719 \\
+            \bottomrule
+        \end{tabular}
+        \label{tab:task_assignment_weights}
+    \end{table}
+    无人机FY1对于导弹M1的效能权重对比其拦截M2的权重显著高，在负责拦截M1的FY1被排除后，在剩余的无人机中，FY2和FY4对于M2的效能权重最高，同理无人机FY5和FY对M3的效能权重显著。\par
+    最终任务分配方案：
+    \begin{itemize}[label=$\circ$]
+        \item 任务一：无人机 FY1 负责拦截 M1。
+        \item 任务二：无人机 FY2 和 FY4 协同拦截 M2。
+        \item 任务三：无人机 FY3 和 FY5 协同拦截 M3。
+    \end{itemize}
+
+    
+    上述分治的策略将一个复杂的40维优化问题分解为三个维度更低的子问题，其中任务一：无人机 FY1 负责拦截 M1已经在问题二中进行求解过了。由此，问题五的核心转化为求解后两个双机协同拦截的任务。\par
+
+    \subsubsection{双机协同拦截优化模型}
+    任务二和任务三均为双机拦截单枚导弹的情况，因此，建立一个统一的双机协同拦截优化模型。以任务二：无人机 FY2 和 FY4 协同拦截 M2 为例子，模型的定义如下：
+
+
+    \subsubsection*{1.决策变量的定义}
+    双机任务的决策变量应为一个16维的向量 $\mathbf{X}$，定义如下：
+   \[
+    \mathbf{X} = (\theta_2,\, v_2,\, t_{r,2,1},\, t_{f,2,1},\, t_{r,2,2},\, t_{f,2,2},\, t_{r,2,3},\, t_{f,2,3},\,
+    \theta_4,\, v_4,\, t_{r,4,1},\, t_{f,4,1},\, t_{r,4,2},\, t_{f,4,2},\, t_{r,4,3},\, t_{f,4,3})
+    \]
+    其中，$t_{r,i,k}$ 和 $t_{f,i,k}$ 分别为无人机 $i$ 投放第 $k$ 枚干扰弹的延迟时间和引信时间。
+    \subsubsection*{2.目标函数}
+    优化的目标应该为最大化这两架无人机F2、F4投放所有烟幕干扰弹对M2导弹形成的总共的有效遮蔽时间的并集。计算每枚干扰弹 $j$ $(j=1\dots6)$ 对于目标导弹 $L$ $(L=2\text{或}3)$ 的有效遮蔽区间集合 $I_j(\mathbf{X})$。取所有区间之并集：$I_{\text{t}}(\mathbf{X}) = \bigcup_{j=1}^{6} I_j(\mathbf{X})$。则能够得到最终的目标函数为：
+
+    \begin{equation}
+        \max T_{\text{t}}(\mathbf{X}) = \mu(I_{\text{t}}(\mathbf{X}))
+        \label{eq:objective_function_problem4}
+    \end{equation}
+    \subsubsection*{3.约束条件}
+    
+    所有决策变量的约束与问题四相同，包括速度、飞行角度、投放延迟和引信时间的限制。除此之外，来自同一架无人机投放的三枚弹丸之间的时间间隔应该小于1$s$。
+
+    \subsubsection*{4.模型求解方法}
+    分解的问题本质上与问题四的求解思路一致，采用自适应差分进化算法，多重重启和模拟退火局部搜索相结合的混合智能优化算法，详细描述与之前描述一致。
+
+    \subsubsection{求解结果与分析}
+
+    通过执行分治策略和混合智能优化算法，我们为三个拦截任务分别求解出最优协同策略。
+
+    \subsubsection*{1. 任务一：FY1 拦截 M1}
+
+    此任务为单无人机使用多枚干扰弹拦截单目标，其模型与 \textbf{问题三} 完全一致。因此，我们直接引用问题三的优化结果，作为 FY1 拦截 M1 的最优策略与效果。
+
+    \begin{table}[H]
+        \centering
+        \caption{表 12 任务一 (FY1 拦截 M1) 最优策略与效果}
+        \label{tab:mission_strategy_booktabs}
+        \begin{tabular}{ccccc} % 注意：这里移除了所有的竖直线 "|"
+        \toprule 
+        负责无人机 & 飞行方向 (°) & 飞行速度 (m/s) & 有效干扰弹 & 总有效遮蔽时长 (s) \\
+        \midrule 
+        FY1 & 9.79 & 97.22 & 第 1 枚 & 2.754 \\
+        \bottomrule 
+        \end{tabular}
+        \end{table}
+    \textbf{分析}: FY1 的最优策略是仅使用其携带的第 1 枚干扰弹对 M1 进行拦截，实现了 2.754 秒的有效遮蔽。
+
+    \subsubsection*{2. 任务二：FY2 与 FY4 协同拦截 M2}
+
+    对于拦截导弹M2的任务，优化算法为两架无人机（FY2, FY4）及其携带的共六枚干扰弹找到了最优的协同策略。详细结果见表 \ref{tab:mission2_strategy_details}。
+
+    \begin{table}[H]
+        \centering
+        \caption{任务二 (FY2、FY4 及 FY1 协同拦截 M2) 最优策略详情 }
+        \label{tab:mission2_strategy_details}
+        \begin{tabular}{lcccc} % 将第一列设为左对齐(l)，其余列居中(c)
+        \toprule
+        无人机 & 方向 (°) & 速度 (m/s) & 有效干扰弹 & 单弹有效时长 (s) \\
+        \midrule
+        FY4 & 297.53 & 137.29 & 第 1 枚 & 3.796 \\
+        FY2 & 275.93 & 135.31 & 第 1 枚 & 2.288 \\
+        FY2 & 275.93 & 135.31 & 第 2 枚 & 1.564 \\
+        FY1 (支援) & 9.79 & 97.22 & 第 2 枚 & 3.584 \\
+        \midrule % 在数据和总结行之间增加一条分隔线
+        协同总有效遮蔽时长 & & & & 11.232 s \\
+        \bottomrule
+        \end{tabular}
+        \end{table}
+
+    \textbf{策略分析}:
+    \begin{itemize}
+        \item \textbf{资源效率极高}: 尽管有6枚干扰弹可用，最优策略显示每架无人机仅需使用一枚弹即可实现目标。这表明算法找到了最高效的资源利用方式，避免了冗余投放。
+        \item \textbf{时序阶梯式拦截}: 与任务一的无缝衔接不同，该策略采用了“阶梯式”或“波次”拦截。FY2率先在 $[9.4\text{s}, 13.3\text{s}]$ 窗口进行遮蔽，随后FY4在约4秒的间隔后，于 $[17.0\text{s}, 20.7\text{s}]$ 窗口发起第二波遮蔽。这种非连续的遮蔽策略是针对M2在不同飞行阶段，最大化总遮蔽时长的最优解。
+        \item \textbf{差异化飞行}: 两架无人机采取了不同的高速飞行路线（方向角 277° 和 298°），从不同侧翼切入，形成了空间上的协同，以最优角度将干扰弹投放到M2的视线走廊上。
+    \end{itemize}
+
+    \subsubsection*{3. 任务三：FY3 与 FY5 协同拦截 M3}
+
+    与任务二类似，拦截导弹M3的策略同样由两架无人机（FY3, FY5）协同完成。最优策略详情见表 \ref{tab:mission3_strategy_details}。
+
+    \begin{table}[H]
+        \centering
+        \caption{ 任务三 (FY3 与 FY5 协同拦截 M3) 最优策略详情 }
+        \label{tab:mission3_strategy_details}
+        \begin{tabular}{lcccc} % 第一列左对齐，其余数值列居中
+        \toprule
+        无人机 & 方向 (°) & 速度 (m/s) & 有效干扰弹 & 单弹有效时长 (s) \\
+        \midrule
+        FY5 & 117.36 & 137.19 & 第 1 枚 & 3.701 \\
+        FY3 & 88.75 & 135.10 & 第 1 枚 & 2.790 \\
+        \midrule % 使用中线将数据与总计行分开
+        协同总有效遮蔽时长 & & & & 6.491 s \\
+        \bottomrule
+        \end{tabular}
+        \end{table}
+
+    \textbf{策略分析}:
+    \begin{itemize}
+        \item \textbf{战术复现}: 拦截M3的策略与拦截M2的战术思想高度一致。同样是每架无人机各司其职，仅用一枚最关键的干扰弹，实现了高效拦截。
+        \item \textbf{大间隔波次攻击}: 此策略的拦截窗口间隔更长。FY5在 $[12.8\text{s}, 16.4\text{s}]$ 完成第一段遮蔽后，FY3等待了超过12秒，在 $[28.6\text{s}, 31.4\text{s}]$ 提供了第二段关键遮蔽。这反映了导弹M3的飞行轨迹和几何关系使得在中间时段进行遮蔽的效益不高，算法选择了在两个“高价值”时间窗口进行精准打击。
+        \item \textbf{高速机动拦截}: 两架无人机均以接近其性能极限的速度（137.6 m/s 和 136.8 m/s）飞行，表明为了抢占最优投放阵位，必须进行高速机动。
+    \end{itemize}
+
+    \subsubsection*{4. 问题五总体结论}
+    综合上述三个独立的拦截任务，我们为五架无人机对抗三枚来袭导弹的复杂场景，制定了一套全局最优的协同作战方案。各任务的最终成效汇总如下。
+
+    \begin{table}[H]
+        \centering
+        \caption{问题五总体作战任务成效汇总 }
+        \label{tab:overall_effectiveness_summary}
+        \begin{tabular}{clc} % 中间列设置为左对齐，以适应较长的文本
+        \toprule
+        \textbf{拦截目标} & \textbf{负责单位} & \textbf{实现总有效遮蔽时长 (s)} \\
+        \midrule
+        导弹 M1 & FY1 & 6.337 \\
+        导弹 M2 & FY2, FY4  & 7.674 \\
+        导弹 M3 & FY3, FY5 & 6.491 \\
+        \bottomrule
+        \end{tabular}
+    \end{table}
+    
+    综上所述，通过“聚焦式”任务分配和分治优化，我们提出的策略不仅在物理上可行，而且在战术上高效。最终，对三枚来袭导弹 M1、M2 和 M3 分别实现了 \textbf{6.337秒}、\textbf{7.674} 和 \textbf{6.491秒} 的有效遮蔽，总有效遮蔽市场为20.052s，成功完成了复杂的协同干扰任务。
+
+    \newpage
+    \section{参考文献}
+    \begin{thebibliography}{9}%宽度9
+        \bibitem{zhang2009jade}
+J. Zhang and A. C. Sanderson,
+\newblock ``JADE: Adaptive differential evolution with optional external archive,''
+\newblock \textit{IEEE Transactions on Evolutionary Computation}, vol. 13, no. 5, pp. 945-958, 2009.
+
+\bibitem{multi_uav_coordination}
+C. Yang, S. Zhang, and G. Meng,
+\newblock ``Multi-UAV cooperative mission planning,''
+\newblock \textit{Journal of Command and Control}, vol. 4, no. 3, pp. 234-248, 2018.
+
+\bibitem{zheng2020survey}
+R. Zheng, W. Wang, and M. Chen,
+\newblock ``A survey on multi-UAV cooperative path planning,''
+\newblock \textit{IEEE Access}, vol. 8, pp. 196328-196350, 2020.
+
+\bibitem{cst-2020-rules}
+全国大学生数学建模竞赛组委会,
+\newblock \textit{全国大学生数学建模竞赛论文格式规范 (2020年8月25日修改)},
+\newblock [EB/OL]. http://www.mcm.edu.cn, 2020.
+
+\bibitem{doubao_ai}
+字节跳动,
+\newblock \textit{豆包大模型},
+\newblock [CP/OL]. https://www.doubao.com, 2024.
+        
+    \end{thebibliography}
+
+    \section{附录}
+\appendix % 开始附录部分
+\section{支持材料文件列表}
+    \begin{table}[H]
+    \centering
+    \caption{文件列表}
+       
+        \begin{tabular}{ll} 
+        \toprule
+        \multicolumn{1}{c}{\textbf{文件名}} & \multicolumn{1}{c}{\textbf{说明}} \\
+        \midrule
+        \verb|problem1.py| &问题一求解Python脚本 \\
+        \verb|problem2.py| &问题二求解Python脚本 \\
+        \verb|solve_problem3.m| & 问题三求解m脚本 \\
+        \verb|solve_problem4.m| &  问题四求解m脚本 \\
+        \verb|solve_problem5.m| & 问题五求解m脚本 \\
+        \verb|solve_drone_assignment.m| & 问题五任务分配文件 \\
+        \verb|result1.xlsx| & 答案1 \\
+        \verb|result2.xlsx| & 答案2 \\
+        \verb|result3.xlsx| & 答案3 \\
+        \verb|utils.m| & 核心函数定义 \\
+        \bottomrule
+        \end{tabular}%
+    \label{tab:addlabel}%
+    \end{table}
+
+\section{核心算法MATLAB代码}
+以下是本次建模使用的核心MATLAB代码。
+
+\begin{lstlisting}[caption={核心函数定义 (utils.m)}, label={lst:utils}]
+classdef utils    
+    methods (Static)
+        
+        %% 常量和初始状态定义
+        function params = define_constants()
+            params = struct();
+            
+            % 物理和模型常量
+            params.g = 9.8;                 % 重力加速度
+            params.R_SMOKE = 10.0;          % 烟幕球有效半径
+            params.V_SINK = 3.0;            % 烟幕下沉速度
+            params.T_ACTIVE_MAX = 20.0;     % 烟幕有效遮蔽时间
+            params.V_DRONE_MIN = 70.0;      % 无人机最小速度
+            params.V_DRONE_MAX = 140.0;     % 无人机最大速度
+            params.V_MISSILE = 300.0;       % 导弹速度
+            params.T_DROP_GAP_MIN = 1.0;    % 最小投放间隔
+            params.T_DROP_MAX = 70.0;       % 最大投放时间
+            
+            % 目标信息
+            params.Target.R = 7.0;          % 半径
+            params.Target.Z_MIN = 0.0;      % 底面高度
+            params.Target.Z_MAX = 10.0;     % 顶面高度
+            params.Target.CenterXY = [0.0, 200.0]; % 圆心XY坐标
+            
+            % 导弹初始位置
+            params.Missiles.M0 = [ 20000.0,     0.0, 2000.0;
+                                   19000.0,   600.0, 2100.0;
+                                   18000.0,  -600.0, 1900.0 ];
+            % 导弹飞行方向
+            params.Missiles.U = -params.Missiles.M0 ./ vecnorm(params.Missiles.M0, 2, 2);
+            
+            % 无人机初始信息
+            Drones = struct([]);
+            Drones(1).name = 'FY1'; Drones(1).P0 = [17800.0,     0.0, 1800.0];
+            Drones(2).name = 'FY2'; Drones(2).P0 = [12000.0,  1400.0, 1400.0];
+            Drones(3).name = 'FY3'; Drones(3).P0 = [ 6000.0, -3000.0,  700.0];
+            Drones(4).name = 'FY4'; Drones(4).P0 = [11000.0,  2000.0, 1800.0];
+            Drones(5).name = 'FY5'; Drones(5).P0 = [13000.0, -2000.0, 1300.0];
+            
+            % 计算每架无人机的引信时间上限
+            for i = 1:numel(Drones)
+                Drones(i).XY0 = Drones(i).P0(1:2);
+                Drones(i).Z0 = Drones(i).P0(3);
+                Drones(i).T_FUSE_MAX = sqrt(2 * Drones(i).Z0 / params.g) - 1e-6;
+            end
+            params.Drones = Drones;
+            
+            % 求解器配置
+            params.USE_PARFOR_POINTS = true; % 是否在遮蔽计算中并行化16个采样点
+            params.DT_EVAL = 0.02;           % 优化过程中的评估时间步长
+            params.DT_EXPORT = 0.001;        % 最终结果导出的精细时间步长
+            
+            % 预计算目标采样点
+            params.Target.FacePoints = utils.get_cylinder_face_samples(8, ...
+                params.Target.CenterXY, params.Target.R, params.Target.Z_MIN, params.Target.Z_MAX);
+        end
+        
+        %% 运动学、几何与辅助函数
+        
+        function P = get_missile_pos(missile_idx, t, params)
+            t = t(:);
+            P = params.Missiles.M0(missile_idx, :) + params.V_MISSILE * (t .* params.Missiles.U(missile_idx, :));
+        end
+        
+        function pts = get_cylinder_face_samples(n, center_xy, R, z_min, z_max)
+            angs = linspace(0, 2*pi, n+1); angs(end) = [];
+            pts = zeros(2*n, 3);
+            for i = 1:n
+                x = center_xy(1) + R * cos(angs(i)); y = center_xy(2) + R * sin(angs(i));
+                pts(i, :) = [x, y, z_min]; pts(i+n, :) = [x, y, z_max];
+            end
+        end
+        
+        function S_star = get_closest_point_on_cylinder(P, params)
+            x=P(1); y=P(2); z=P(3); wx=x-params.Target.CenterXY(1); wy=y-params.Target.CenterXY(2); rxy=hypot(wx,wy);
+            if rxy<1e-12, lat_x=params.Target.CenterXY(1)+params.Target.R; lat_y=params.Target.CenterXY(2);
+            else, lat_x=params.Target.CenterXY(1)+(wx/rxy)*params.Target.R; lat_y=params.Target.CenterXY(2)+(wy/rxy)*params.Target.R; end
+            lat_z=min(params.Target.Z_MAX,max(params.Target.Z_MIN,z)); P_lat=[lat_x,lat_y,lat_z];
+            if rxy<=params.Target.R, cap_x=x; cap_y=y;
+            else, cap_x=params.Target.CenterXY(1)+(wx/rxy)*params.Target.R; cap_y=params.Target.CenterXY(2)+(wy/rxy)*params.Target.R; end
+            P_top=[cap_x,cap_y,params.Target.Z_MAX]; P_bot=[cap_x,cap_y,params.Target.Z_MIN];
+            d_lat=norm(P-P_lat); d_top=norm(P-P_top); d_bot=norm(P-P_bot);
+            if d_lat<=d_top && d_lat<=d_bot, S_star=P_lat; elseif d_top<=d_bot, S_star=P_top; else, S_star=P_bot; end
+        end
+
+        function [a,b,c] = enforce_sorted_times(a,b,c, TMAX, gap)
+            a = max(0.0, min(a, TMAX - 2*gap));
+            b = max(a + gap, min(b, TMAX - gap));
+            c = max(b + gap, min(c, TMAX));
+        end
+        
+        %% 遮蔽模型
+        function margin = calculate_occlusion_margin(ts, P_act_xy, z_act, t_act, missile_idx, params)
+            T = numel(ts);
+            Missile_pos = utils.get_missile_pos(missile_idx, ts, params);
+            Smoke_pos = [P_act_xy(1)*ones(T,1), P_act_xy(2)*ones(T,1), z_act - params.V_SINK*(ts(:)-t_act)];
+            K = size(params.Target.FacePoints, 1);
+            max_dist = -inf(T, 1);
+            if params.USE_PARFOR_POINTS && ~isempty(gcp('nocreate'))
+                D = -inf(T, K);
+                parfor k = 1:K
+                    S=params.Target.FacePoints(k,:); AB=bsxfun(@minus,S,Missile_pos); AP=Smoke_pos-Missile_pos;
+                    ab2=sum(AB.^2,2); dotp=sum(AP.*AB,2); tau=max(0,min(1,dotp./max(ab2,eps)));
+                    closest=Missile_pos+AB.*tau; d=sqrt(sum((Smoke_pos-closest).^2,2)); D(:,k)=d;
+                end
+                max_dist = max(D, [], 2);
+            else
+                for k=1:K, S=params.Target.FacePoints(k,:); AB=bsxfun(@minus,S,Missile_pos); AP=Smoke_pos-Missile_pos;
+                    ab2=sum(AB.^2,2); dotp=sum(AP.*AB,2); tau=max(0,min(1,dotp./max(ab2,eps)));
+                    closest=Missile_pos+AB.*tau; d=sqrt(sum((Smoke_pos-closest).^2,2)); max_dist=max(max_dist,d); end
+            end
+            margin = max_dist - params.R_SMOKE;
+        end
+        
+        function tc = refine_zero_crossing(t0, t1, f0, f1, P_act_xy, z_act, t_act, missile_idx, params)
+            a=t0; b=t1; fa=f0;
+            for k=1:25, m=0.5*(a+b); fm=utils.calculate_occlusion_margin(m,P_act_xy,z_act,t_act,missile_idx,params);
+                if fa*fm<=0, b=m; else, a=m; fa=fm; end
+                if (b-a)<=1e-4, break; end
+            end
+            tc = 0.5*(a+b);
+        end
+        
+        function intervals = get_single_smoke_intervals(drone, theta, v, t_drop, t_fuse, missile_idx, params, dt)
+            if ~(v>=params.V_DRONE_MIN && v<=params.V_DRONE_MAX) || t_drop<0 || ~(t_fuse>=0.05 && t_fuse<=drone.T_FUSE_MAX)
+                intervals=zeros(0,2); return; end
+            t_act=t_drop+t_fuse; z_act=drone.Z0-0.5*params.g*(t_fuse^2);
+            if z_act<=1e-9, intervals=zeros(0,2); return; end
+            u=[cos(theta),sin(theta)]; P_act_xy=drone.XY0+v*t_act*u;
+            t_end=t_act+min(params.T_ACTIVE_MAX,z_act/params.V_SINK);
+            if t_end<=t_act, intervals=zeros(0,2); return; end
+            
+            ts1=(t_act:dt:t_end)';
+            if numel(ts1)>=2, mids=ts1(1:end-1)+0.5*diff(ts1); ts=sort([ts1;mids(:)]); else, ts=ts1; end
+            if isempty(ts), intervals=zeros(0,2); return; end
+            
+            margins=utils.calculate_occlusion_margin(ts,P_act_xy,z_act,t_act,missile_idx,params);
+            intervals=zeros(0,2); is_inside=(margins(1)<=0);
+            if is_inside, start_t=ts(1); else, start_t=[]; end
+            for i=1:numel(ts)-1
+                m0=margins(i); m1=margins(i+1); t0=ts(i); t1=ts(i+1);
+                if m0>0 && m1<=0, tc=utils.refine_zero_crossing(t0,t1,m0,m1,P_act_xy,z_act,t_act,missile_idx,params);
+                    start_t=tc; is_inside=true;
+                elseif m0<=0 && m1>0, tc=utils.refine_zero_crossing(t0,t1,m0,m1,P_act_xy,z_act,t_act,missile_idx,params);
+                    intervals(end+1,:)=[start_t,tc]; is_inside=false; %#ok<AGROW>
+                end
+            end
+            if is_inside && ~isempty(start_t), intervals(end+1,:)=[start_t,ts(end)]; end %#ok<AGROW>
+            if ~isempty(intervals), durations=intervals(:,2)-intervals(:,1); intervals=intervals(durations>=1e-3,:); end
+        end
+        
+        %% 区间运算与构造性种子
+        function merged = merge_intervals(list_of_ivs)
+            all_ivs=vertcat(list_of_ivs{:}); if isempty(all_ivs), merged=zeros(0,2); return; end
+            all_ivs=sortrows(all_ivs,1); merged=all_ivs(1,:);
+            for i=2:size(all_ivs,1), current_iv=all_ivs(i,:); last_merged=merged(end,:);
+                if current_iv(1)<=last_merged(2)+1e-9, merged(end,2)=max(last_merged(2),current_iv(2));
+                else, merged(end+1,:)=current_iv; end %#ok<AGROW>
+            end
+        end
+
+        function x = seed_single_for_laser(drone, missile_idx, params)
+            best_total=-inf; best=[]; t_grid=linspace(6.0,70.0,56);
+            fuse_list=[0.3,0.5,0.8,1.2,1.8,2.5,3.5,5.0,7.0,10.0,14.0,16.0,18.0];
+            for t_act=t_grid
+                L=utils.get_missile_pos(missile_idx,t_act,params); S_star=utils.get_closest_point_on_cylinder(L,params);
+                A=L; B=S_star; dz=B(3)-A(3);
+                for t_fuse=fuse_list
+                    if t_fuse>drone.T_FUSE_MAX, continue; end
+                    z_act=drone.Z0-0.5*params.g*t_fuse^2;
+                    if z_act<=0 || abs(dz)<1e-9, continue; end
+                    s=(z_act-A(3))/dz; if s<0 || s>1, continue; end
+                    Q=A+s*(B-A); Pxy=Q(1:2); delta=Pxy-drone.XY0; dist=norm(delta);
+                    if t_act<=0, continue; end
+                    v_req=dist/t_act;
+                    if v_req>=params.V_DRONE_MIN && v_req<=params.V_DRONE_MAX
+                        theta_c=atan2(delta(2),delta(1)); t_drop_c=t_act-t_fuse;
+                        iv=utils.get_single_smoke_intervals(drone,theta_c,v_req,t_drop_c,t_fuse,missile_idx,params,0.02);
+                        total=sum(iv(:,2)-iv(:,1));
+                        if total>best_total, best_total=total; best=[theta_c,v_req,t_drop_c,t_fuse]; end
+                    end
+                end
+            end
+            if isempty(best)
+                theta=atan2(200.0-drone.XY0(2),0.0-drone.XY0(1)); v=120.0;
+                td=[2.0,4.0,6.0]; fu=min(1.0,drone.T_FUSE_MAX)*[1,1,1];
+            else
+                theta=best(1); v=best(2); td=[best(3),best(3)+2.0,best(3)+4.0];
+                fu=min(best(4),drone.T_FUSE_MAX)*[1,1,1];
+            end
+            [td(1),td(2),td(3)]=utils.enforce_sorted_times(td(1),td(2),td(3),params.T_DROP_MAX,params.T_DROP_GAP_MIN);
+            x=[theta,v,td(1),min(fu(1),drone.T_FUSE_MAX),td(2),min(fu(2),drone.T_FUSE_MAX),td(3),min(fu(3),drone.T_FUSE_MAX)];
+        end
+        
+        %% JADE 优化算法
+        function [pop, fit, muF, muCR, archive] = jade_init(BOUNDS, NP, obj_fun, use_parfor)
+            D=size(BOUNDS,1); pop=zeros(NP,D);
+            for j=1:D, pop(:,j)=BOUNDS(j,1)+rand(NP,1)*(BOUNDS(j,2)-BOUNDS(j,1)); end
+            fit=zeros(NP,1);
+            if use_parfor && ~isempty(gcp('nocreate')), parfor i=1:NP, fit(i)=obj_fun(pop(i,:)); end
+            else, for i=1:NP, fit(i)=obj_fun(pop(i,:)); end, end
+            muF=0.7; muCR=0.6; archive=zeros(0,D);
+        end
+        
+        function [pop, fit, muF, muCR, archive] = jade_ask(pop, fit, muF, muCR, archive, BOUNDS, obj_fun, use_parfor)
+            [N,D]=size(pop); p=0.2; c=0.1; [~,idx_sorted]=sort(fit,'descend'); pbest_cut=max(2,ceil(p*N));
+            trials=zeros(N,D); meta=zeros(N,3);
+            for i=1:N
+                Fi=utils.sample_cauchy(muF,0.1); Fi=min(Fi,1.0); CRi=min(1.0,max(0.0,muCR+0.1*randn()));
+                p_idx=idx_sorted(randi(pbest_cut)); r1=utils.randi_except(N,[i,p_idx]);
+                if ~isempty(archive) && rand<0.5, r2_vec=archive(randi(size(archive,1)),:);
+                else, r2=utils.randi_except(N,[i,p_idx,r1]); r2_vec=pop(r2,:); end
+                vi=pop(i,:)+Fi*(pop(p_idx,:)-pop(i,:))+Fi*(pop(r1,:)-r2_vec);
+                ui=pop(i,:); jrand=randi(D);
+                for j=1:D, if rand<CRi||j==jrand, ui(j)=vi(j); end, end
+                trials(i,:)=utils.clamp_bounds(ui,BOUNDS); meta(i,:)=[Fi,CRi,jrand];
+            end
+            fvals=zeros(N,1);
+            if use_parfor && ~isempty(gcp('nocreate')), parfor i=1:N, fvals(i)=obj_fun(trials(i,:)); end
+            else, for i=1:N, fvals(i)=obj_fun(trials(i,:)); end, end
+            F_list=[]; CR_list=[];
+            for i=1:N
+                if fvals(i)>=fit(i), archive(end+1,:)=pop(i,:); pop(i,:)=trials(i,:); fit(i)=fvals(i);
+                    F_list(end+1)=meta(i,1); CR_list(end+1)=meta(i,2); end %#ok<AGROW>
+            end
+            if size(archive,1)>N, archive=archive(randperm(size(archive,1),N),:); end
+            if ~isempty(F_list), F_arr=F_list(:); muF_new=sum(F_arr.^2)/max(sum(F_arr),eps);
+                muF=(1-c)*muF+c*muF_new; muCR=(1-c)*muCR+c*mean(CR_list); end
+        end
+        
+        function Fi = sample_cauchy(mu, scale), Fi=-1; while Fi<=0, Fi=mu+scale*tan(pi*(rand-0.5)); end, end
+        function r = randi_except(n, exclude), cand=randi(n); while any(cand==exclude), cand=randi(n); end; r=cand; end
+        function x = clamp_bounds(x, BOUNDS), for j=1:numel(x), x(j)=min(BOUNDS(j,2),max(BOUNDS(j,1),x(j))); end, end
+        
+        %% Excel 结果导出
+        function export_result3(filename, results, params)
+            headers = {'无人机编号', '无人机运动方向(度)', '无人机运动速度(m/s)', '烟幕干扰弹编号', ...
+                       '烟幕干扰弹投放点的x坐标(m)', '烟幕干扰弹投放点的y坐标(m)', '烟幕干扰弹投放点的z坐标(m)', ...
+                       '烟幕干扰弹起爆点的x坐标(m)', '烟幕干扰弹起爆点的y坐标(m)', '烟幕干扰弹起爆点的z坐标(m)', ...
+                       '有效干扰时长(s)', '干扰的导弹编号'};
+            all_data = {};
+            for task_idx = 1:numel(results)
+                task = results{task_idx};
+                for drone_idx_in_task = 1:numel(task.drones)
+                    drone = task.drones(drone_idx_in_task);
+                    x_drone = task.x_drone{drone_idx_in_task};
+                    theta = x_drone.theta; v = x_drone.v; td = x_drone.td; tf = x_drone.tf;
+                    u = [cos(theta), sin(theta)]; theta_deg_360 = mod(rad2deg(theta), 360);
+                    for g = 1:3
+                        t_drop=td(g); t_fuse=tf(g); t_act=t_drop+t_fuse; z_act=max(0,drone.Z0-0.5*params.g*t_fuse^2);
+                        P_drop=[drone.XY0+v*t_drop*u,drone.Z0]; P_act=[drone.XY0+v*t_act*u,z_act];
+                        iv=utils.get_single_smoke_intervals(drone,theta,v,t_drop,t_fuse,task.missile_idx,params,params.DT_EXPORT);
+                        duration=sum(iv(:,2)-iv(:,1));
+                        row={drone.name,theta_deg_360,v,g,P_drop(1),P_drop(2),P_drop(3),P_act(1),P_act(2),P_act(3),duration,sprintf('M%d',task.missile_idx)};
+                        all_data=[all_data;row]; %#ok<AGROW>
+                    end
+                end
+            end
+            writecell([headers; all_data], filename);
+            fprintf('结果已保存到 %s\n', filename);
+        end
+        
+            function export_problem3_format(filename, x_solution, drone, params)
+            headers = {'无人机运动方向', '无人机运动速度(m/s)', '烟幕干扰弹编号', ...
+                       '烟幕干扰弹投放点的x坐标(m)', '烟幕干扰弹投放点的y坐标(m)', '烟幕干扰弹投放点的z坐标(m)', ...
+                       '烟幕干扰弹起爆点的x坐标(m)', '烟幕干扰弹起爆点的y坐标(m)', '烟幕干扰弹起爆点的z坐标(m)', ...
+                       '有效干扰时长(s)'};
+
+            theta = x_solution(1);
+            v = x_solution(2);
+            t1 = x_solution(3);
+            d12 = x_solution(4);
+            d23 = x_solution(5);
+            tf = [x_solution(6), x_solution(7), x_solution(8)];
+
+            td = [t1, t1 + d12, t1 + d12 + d23];
+            
+            all_data = cell(3, numel(headers));
+            
+            u = [cos(theta), sin(theta)];
+            theta_deg_360 = mod(rad2deg(theta), 360);
+            
+            for g = 1:3
+                t_drop = td(g);
+                t_fuse = tf(g);
+                t_act = t_drop + t_fuse;
+                z_act = max(0, drone.Z0 - 0.5 * params.g * t_fuse^2);
+
+                P_drop = [drone.XY0 + v * t_drop * u, drone.Z0];
+                P_act = [drone.XY0 + v * t_act * u, z_act];
+                
+                iv = utils.get_single_smoke_intervals(drone, theta, v, t_drop, t_fuse, 1, params, params.DT_EXPORT);
+                duration = sum(iv(:, 2) - iv(:, 1));
+
+                all_data(g, :) = {theta_deg_360, v, g, ...
+                                  P_drop(1), P_drop(2), P_drop(3), ...
+                                  P_act(1), P_act(2), P_act(3), ...
+                                  duration};
+            end
+                        writecell([headers; all_data], filename);
+            fprintf('结果已根据图片格式保存到 %s\n', filename);
+        end
+    end
+end
+\end{lstlisting}
+
+\begin{lstlisting}[caption={问题三求解脚本 (solve\_problem3.m)}, label={lst:solve_p3}]
+function result = solve_problem3()
+params = utils.define_constants();
+drone = params.Drones(1); % FY1
+
+%% 优化参数
+OPT_RESTARTS = 4;
+OPT_GENS = 300;
+OPT_POP = 240;
+USE_PARFOR_RESTART = true;
+USE_PARFOR_INNER = true;
+
+BOUNDS = [ -pi, pi;                          
+           params.V_DRONE_MIN, params.V_DRONE_MAX;
+           0, 65;
+           params.T_DROP_GAP_MIN, 80;
+           params.T_DROP_GAP_MIN, 80;
+           0.05, drone.T_FUSE_MAX;
+           0.05, drone.T_FUSE_MAX;
+           0.05, drone.T_FUSE_MAX ];
+
+obj_fun = @(x) objective_8D(x, drone, params);
+
+%% 多重重启并行优化
+if USE_PARFOR_RESTART && isempty(gcp('nocreate')), parpool('threads'); end
+
+resultsX = cell(OPT_RESTARTS, 1);
+resultsF = zeros(OPT_RESTARTS, 1);
+
+if USE_PARFOR_RESTART
+    parfor r = 1:OPT_RESTARTS
+        [xr, fr] = run_one_restart(r, BOUNDS, obj_fun, OPT_POP, OPT_GENS, USE_PARFOR_INNER);
+        resultsX{r} = xr; resultsF(r) = fr;
+    end
+else
+    for r = 1:OPT_RESTARTS
+        [xr, fr] = run_one_restart(r, BOUNDS, obj_fun, OPT_POP, OPT_GENS, USE_PARFOR_INNER);
+        resultsX{r} = xr; resultsF(r) = fr;
+    end
+end
+
+[bestF, idx] = max(resultsF);
+best_x = resultsX{idx};
+fprintf('[最终结果] 问题3最优总遮蔽时长 ≈ %.4f s\n', bestF);
+
+%% 导出结果
+utils.export_problem3_format('result1.xlsx', best_x, drone, params);
+
+result.best_x = best_x;
+result.max_duration = bestF;
+end
+
+%% 辅助函数
+function val = objective_8D(x, drone, params)
+    theta = x(1); v = x(2); t1 = x(3); d12 = x(4); d23 = x(5);
+    f1 = x(6); f2 = x(7); f3 = x(8);
+    
+    t2 = t1 + d12;
+    t3 = t2 + d23;
+    
+    iv1 = utils.get_single_smoke_intervals(drone, theta, v, t1, f1, 1, params, params.DT_EVAL);
+    iv2 = utils.get_single_smoke_intervals(drone, theta, v, t2, f2, 1, params, params.DT_EVAL);
+    iv3 = utils.get_single_smoke_intervals(drone, theta, v, t3, f3, 1, params, params.DT_EVAL);
+    
+    union_iv = utils.merge_intervals({iv1, iv2, iv3});
+    val = sum(union_iv(:, 2) - union_iv(:, 1));
+end
+
+function [x_best, f_best] = run_one_restart(seed, BOUNDS, obj_fun, POP, GENS, use_parfor)
+    fprintf('  开始第 %d 次重启优化...\n', seed);
+    rng(seed);
+    
+    [pop, fit, muF, muCR, archive] = utils.jade_init(BOUNDS, POP, obj_fun, use_parfor);
+    for g = 1:GENS
+        pop = wrap_bounds_8D(pop, BOUNDS);
+        [pop, fit, muF, muCR, archive] = utils.jade_ask(pop, fit, muF, muCR, archive, BOUNDS, obj_fun, use_parfor);
+        if mod(g, 50) == 0
+            fprintf('    [重启 %d] 第 %d/%d 代, 当前最优: %.4f s\n', seed, g, GENS, max(fit));
+        end
+    end
+    
+    [f_best, idx] = max(fit);
+    x_best = pop(idx, :);
+    fprintf('  第 %d 次重启完成, 最优值: %.4f s\n', seed, f_best);
+end
+
+function pop = wrap_bounds_8D(pop, BOUNDS)
+    pop(:, 1) = mod(pop(:, 1) + pi, 2*pi) - pi;
+    for i = 1:size(pop, 1)
+        pop(i, :) = utils.clamp_bounds(pop(i, :), BOUNDS);
+    end
+end
+\end{lstlisting}
+
+\begin{lstlisting}[caption={问题五任务分配模型 (solve\_drone\_assignment.m)}, label={lst:solve_assign}]
+function result = solve_drone_assignment()
+
+%% 初始化模型参数
+g      = 9.8;            % 重力加速度
+v_missile = 300.0;       % 导弹飞行速度
+v_drone_max = 140.0;     % 无人机最大飞行速度
+T_max_window = 120.0;    % 用于计算可达性的最长模拟时间
+dt     = 0.1;            % 仿真时间步长
+eps_w  = 1e-6;           % 一个小常数，防止除以零
+
+% 定义真目标
+TrueTarget.R   = 7.0;                 % 底面半径 (m)
+TrueTarget.zmin= 0.0;                 % 底面高度 (m)
+TrueTarget.zmax= 10.0;                % 顶面高度 (m)
+TrueTarget.xyC = [0.0, 200.0];        % 底面圆心坐标 (x,y)
+
+% 导弹初始状态
+Missile0 = [ 20000.0,     0.0, 2000.0;   % M1
+             19000.0,   600.0, 2100.0;   % M2
+             18000.0,  -600.0, 1900.0];  % M3
+U_Missile = -Missile0 ./ vecnorm(Missile0, 2, 2);
+
+% 无人机初始状态
+Drones = struct([]);
+Drones(1).name='FY1'; Drones(1).xy0=[17800,     0]; Drones(1).z0=1800;
+Drones(2).name='FY2'; Drones(2).xy0=[12000,  1400]; Drones(2).z0=1400;
+Drones(3).name='FY3'; Drones(3).xy0=[ 6000, -3000]; Drones(3).z0= 700;
+Drones(4).name='FY4'; Drones(4).xy0=[11000,  2000]; Drones(4).z0=1800;
+Drones(5).name='FY5'; Drones(5).xy0=[13000, -2000]; Drones(5).z0=1300;
+
+n_drones = numel(Drones);
+n_missiles = size(Missile0, 1);
+
+%% 计算分配权重矩阵
+
+W = zeros(n_drones, n_missiles); 
+t_star = inf(n_drones, n_missiles); 
+ts = 0:dt:T_max_window; 
+
+for m_idx = 1:n_missiles
+    missile_traj = Missile0(m_idx,:) + v_missile * ts(:) .* U_Missile(m_idx,:);
+    
+    for d_idx = 1:n_drones
+        drone_xy0 = Drones(d_idx).xy0;
+        
+        for k = 1:numel(ts)
+            t_current = ts(k);
+            missile_pos_k = missile_traj(k, :);
+            missile_pos_xy_k = missile_pos_k(1:2);
+            
+            target_point_k = find_closest_point_on_target(missile_pos_k, TrueTarget);
+            target_point_xy_k = target_point_k(1:2);
+
+            dist_to_LoS = point_to_segment_dist2d(drone_xy0, missile_pos_xy_k, target_point_xy_k);
+
+            if dist_to_LoS <= v_drone_max * t_current
+                t_star(d_idx, m_idx) = t_current; 
+                break; 
+            end
+        end
+        
+        if isfinite(t_star(d_idx, m_idx))
+            W(d_idx, m_idx) = 1 / (t_star(d_idx, m_idx) + eps_w);
+        else
+            W(d_idx, m_idx) = 0.0;
+        end
+    end
+end
+
+%% 构建并求解模型
+c = -W(:);
+intcon = 1:numel(c);
+
+A = []; b = [];
+Aeq = []; beq = [];
+
+% 每架无人机最多被分配给一个导弹
+A_drones = zeros(n_drones, n_drones * n_missiles);
+for j = 1:n_drones
+    for m = 1:n_missiles
+        idx = j + (m-1) * n_drones;
+        A_drones(j, idx) = 1;
+    end
+end
+b_drones = ones(n_drones, 1);
+A = [A; A_drones];
+b = [b; b_drones];
+
+% 每枚导弹至少被一架无人机负责
+A_missiles = zeros(n_missiles, n_drones * n_missiles);
+for m = 1:n_missiles
+    for j = 1:n_drones
+        idx = j + (m-1) * n_drones;
+        A_missiles(m, idx) = -1;
+    end
+end
+b_missiles = -ones(n_missiles, 1);
+A = [A; A_missiles];
+b = [b; b_missiles];
+
+x11_idx = 1 + (1-1)*n_drones;
+x12_idx = 1 + (2-1)*n_drones;
+x13_idx = 1 + (3-1)*n_drones;
+Aeq_hard = zeros(3, n_drones*n_missiles); 
+beq_hard = zeros(3,1);
+Aeq_hard(1, x11_idx) = 1; beq_hard(1) = 1;
+Aeq_hard(2, x12_idx) = 1; beq_hard(2) = 0;
+Aeq_hard(3, x13_idx) = 1; beq_hard(3) = 0;
+Aeq = [Aeq; Aeq_hard];
+beq = [beq; beq_hard];
+
+
+lb = zeros(n_drones * n_missiles, 1);
+ub = ones(n_drones * n_missiles, 1);
+
+% 求解
+x_opt = [];
+useMILP = license('test','Optimization_Toolbox');
+if useMILP
+    opts = optimoptions('intlinprog','Display','off');
+    try
+        [x_opt, ~, exitflag] = intlinprog(c, intcon, A, b, Aeq, beq, lb, ub, opts);
+        if exitflag <= 0
+            x_opt = [];
+            warning('MILP 求解器未能找到最优解。');
+        end
+    catch ME
+        x_opt = [];
+        warning('%s: %s', ME.identifier, ME.message);
+    end
+end
+
+if isempty(x_opt)
+    warning('intlinprog 不可用或求解失败。任务分配未完成。');
+    result = [];
+    return;
+end
+
+%% 输出结果
+X_solution = reshape(round(x_opt), [n_drones, n_missiles]);
+
+assignment.M1 = find(X_solution(:,1) == 1).';
+assignment.M2 = find(X_solution(:,2) == 1).';
+assignment.M3 = find(X_solution(:,3) == 1).';
+
+fprintf('最佳任务分配方案:\n');
+fprintf('  导弹 M1 <- 由无人机 {%s} 负责\n', strjoin({Drones(assignment.M1).name}, ', '));
+fprintf('  导弹 M2 <- 由无人机 {%s} 负责\n', strjoin({Drones(assignment.M2).name}, ', '));
+fprintf('  导弹 M3 <- 由无人机 {%s} 负责\n', strjoin({Drones(assignment.M3).name}, ', '));
+
+result.AssignmentMatrix = X_solution;
+result.WeightMatrix = W;
+result.TimeToInterceptMatrix = t_star;
+result.Assignment = assignment;
+result.Drones = Drones;
+result.Missiles = Missile0;
+
+end
+
+
+%% 辅助函数
+
+function S = find_closest_point_on_target(P, Target)
+
+x = P(1); y = P(2); z = P(3);
+xc = Target.xyC(1); yc = Target.xyC(2);
+R = Target.R;
+z_min = Target.zmin;
+z_max = Target.zmax;
+
+wx = x - xc;
+wy = y - yc;
+r_xy = hypot(wx, wy);
+
+if r_xy < 1e-12 
+    lat_x = xc + R;
+    lat_y = yc;
+else
+    lat_x = xc + R * (wx / r_xy);
+    lat_y = yc + R * (wy / r_xy);
+end
+lat_z = min(z_max, max(z_min, z));
+P_lateral = [lat_x, lat_y, lat_z];
+
+if r_xy <= R
+    cap_x = x;
+    cap_y = y;
+else
+    cap_x = xc + R * (wx / r_xy);
+    cap_y = yc + R * (wy / r_xy);
+end
+P_top = [cap_x, cap_y, z_max];
+P_bottom = [cap_x, cap_y, z_min];
+
+dist_lat = norm(P - P_lateral);
+dist_top = norm(P - P_top);
+dist_bot = norm(P - P_bottom);
+
+[~, min_idx] = min([dist_lat, dist_top, dist_bot]);
+switch min_idx
+    case 1
+        S = P_lateral;
+    case 2
+        S = P_top;
+    otherwise
+        S = P_bottom;
+end
+end
+
+function d = point_to_segment_dist2d(P, A, B)
+AP = P - A;
+AB = B - A;
+len_sq_AB = dot(AB, AB);
+
+if len_sq_AB < eps
+    d = norm(P - A);
+    return;
+end
+
+t = dot(AP, AB) / len_sq_AB;
+t = max(0, min(1, t));
+
+closest_point = A + t * AB;
+d = norm(P - closest_point);
+end
+\end{lstlisting}
+
+\end{document}

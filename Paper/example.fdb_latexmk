@@ -1,0 +1,20 @@
+# Fdb version 4
+["pdflatex"] 1754213338.81536 "c:/github/mathematical_modeling/Paper/example.tex" "example.pdf" "example" 1754213340.11632 2
+  "c:/github/mathematical_modeling/Paper/example.tex" 1754213332 27547 fc292a272c8c06550c345b86b8adbd83 ""
+  "cumcmthesis.cls" 1754034022 26329 45a938c0a3a06e7a17a2480e0e010a6d ""
+  "d:/Latex/texlive/2025/texmf-dist/fonts/map/fontname/texfonts.map" 1753882186 3524 cb3e574dea2d1052e39280babc910dc8 ""
+  "d:/Latex/texlive/2025/texmf-dist/fonts/tfm/public/cm/cmr12.tfm" 1753879008 1288 655e228510b4c2a1abe905c368440826 ""
+  "d:/Latex/texlive/2025/texmf-dist/tex/generic/iftex/iftex.sty" 1753884139 7984 7dbb9280f03c0a315425f1b4f35d43ee ""
+  "d:/Latex/texlive/2025/texmf-dist/tex/generic/iftex/ifxetex.sty" 1753884139 488 4565444a3e75e59cb2702dc42e18f482 ""
+  "d:/Latex/texlive/2025/texmf-dist/tex/latex/base/article.cls" 1753885190 20144 63d8bacaf52e5abf4db3bc322373e1d4 ""
+  "d:/Latex/texlive/2025/texmf-dist/tex/latex/base/size12.clo" 1753885191 8449 ffe4ba2166a344827c3a832d1d5e0a91 ""
+  "d:/Latex/texlive/2025/texmf-dist/web2c/texmf.cnf" 1753875245 42148 61becc7c670cd061bb319c643c27fdd4 ""
+  "d:/Latex/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1753895245 3346091 4f461092f20102e4dfcfde5fe217dcd0 ""
+  "d:/Latex/texlive/2025/texmf.cnf" 1753894962 713 e69b156964470283e0530f5060668171 ""
+  "example.aux" 1754213338 32 3985256e7290058c681f74d7a3565a19 "pdflatex"
+  "example.tex" 1754213332 27547 fc292a272c8c06550c345b86b8adbd83 ""
+  (generated)
+  "example.aux"
+  "example.log"
+  "example.pdf"
+  (rewritten before read)

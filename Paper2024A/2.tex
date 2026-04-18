@@ -1,0 +1,125 @@
+\documentclass[12pt, a4paper, UTF8]{ctexart}
+
+% --- 1. 导言区：加载所需宏包 ---
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{enumitem} % 用于自定义列表间距
+\usepackage{listings} % 用于 \lstinline 命令
+\usepackage{xcolor}   % listings 需要这个包来设置颜色
+\usepackage{fancyhdr} % 新增，用于页眉设置
+
+% --- 页面边距设置 ---
+\geometry{left=2.5cm, right=2.5cm, top=3cm, bottom=3cm}
+
+% --- listings 行内代码样式配置 ---
+\lstset{
+    basicstyle=\ttfamily\color{blue!80!black}, % 设置行内代码的字体和颜色
+    breaklines=true,
+    breakatwhitespace=true
+}
+
+% --- 文档信息 ---
+\title{\heiti AI 使用情况说明}
+\date{} % 添加此行清除日期
+
+% --- 文档开始 ---
+\begin{document}
+
+\maketitle
+\thispagestyle{empty} % 首页不显示页码
+
+\vspace{1.5em}
+
+\section*{AI 模型与版本}
+\begin{itemize}
+    \item \textbf{AI 模型名称：} 豆包
+    \item \textbf{访问方式：} 通过网页版界面进行交互
+\end{itemize}
+
+\section*{AI 使用原则与定位}
+本说明旨在透明、详尽地回顾我队在本次“板凳龙”问题研究中，使用生成式 AI 作为辅助工具的具体情况。我们强调，AI 的角色严格限定为提升效率的\textbf{生产力工具}，用于处理格式排版、语言润色、代码文档化等辅助性任务。所有问题的核心数学模型、算法设计、代码实现及最终结论均由我队成员独立完成。
+
+\section*{AI 辅助的具体环节与交互记录}
+
+我们在项目的不同阶段，针对性地利用 AI 完成了多项辅助工作，具体交互与采纳情况回顾如下：
+
+
+\subsection*{阶段一：背景理解与资料搜集}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{使用目的：} 快速了解“板凳龙”的民俗背景与基本运动特点。
+    \item \textbf{关键问题：} “请介绍一下‘板凳龙’的民俗文化背景，以及在实际舞龙时常见的队形和运动特点。”
+    \item \textbf{AI 回答：} 
+    “‘板凳龙’，又称‘盘龙’，是流行于中国浙闽地区的传统民俗文化活动，通常在元宵节等重大节日举行，寓意着祈求风调雨顺和吉祥如意。其物理构成是由数十乃至上百条板凳首尾通过把手刚性连接而成。
+    
+    在运动学上，其具有以下几个显著特征：
+    \begin{enumerate}
+        \item \textbf{领头驱动（Leader-Driven）：} 龙头始终是运动的引领者和驱动源。龙头的运动轨迹和速度模式，决定了整个龙身的跟随行为。
+        \item \textbf{蜿蜒行进（Serpentine Motion）：} 在行进过程中，龙身自然形成连续的、类似蛇形的蜿蜒曲线，展现出多体系统的联动效应。
+        \item \textbf{向心盘旋（Coiling Formation）：} 表演中最具观赏性的队形是‘盘龙’，即整个队伍向着一个中心点进行螺旋式收缩，最终形成一个紧凑的、多层环绕的圆盘状或螺线形阵列。
+        \item \textbf{刚性约束（Rigid Constraints）：} 由于每节板凳自身是刚体，连接点（把手）之间的距离在运动中保持不变。这构成了整个系统的核心内在约束，意味着后一节板凳的运动严格受到前一节的几何限制。”
+    \end{enumerate}
+    \item \textbf{采纳情况：} \textbf{直接采纳}。AI 提供的信息非常清晰地指出了该问题可以抽象为一个由驱动者和一系列被刚性约束的跟随者组成的多体系统，这帮助我们迅速确认了将模型抽象为“领导者-跟随者”模式的合理性，并为建立“恒定弦长”这一核心假设提供了现实依据。
+\end{itemize}
+
+\subsection*{阶段二：论文初稿撰写与语言润色}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{使用目的：} 提升论文初稿的专业性和学术规范性。
+    \item \textbf{关键问题：} 
+        \begin{enumerate}
+            \item “请将这段关于‘领导者-跟随者’模型的描述，改写得更专业、更具学术性。”
+            \item “请帮我回顾摘要内容，确保每个问题都给出了明确的数值结果或表格引用，并把问题四和问题五分开阐述。”
+            \item “请根据题目要求和我提供的求解思路，重新撰写问题重述、模型假设和符号说明部分。”
+        \end{enumerate}
+    \item \textbf{AI 回答：}
+    \begin{enumerate}
+        \item \textbf{针对问题1的改写建议：}
+        “可以将您的描述优化为：‘此问题可精确地抽象为一个典型的\textbf{“领导者-跟随者”(Leader-Follower)多体铰接系统动力学问题}。在此模型框架下：\textbf{领导者}为龙头前把手，其运动学状态是驱动整个系统的唯一外部输入；\textbf{跟随者}为所有后续节点，其运动完全由领导者的运动及节点间的\textbf{刚性弦长约束}以递归方式决定。’”
+        
+        \item \textbf{针对问题2的摘要修改建议：}
+        “摘要的核心是结果导向。建议修改如下：对于问题一和四这类过程性仿真，应明确指出结果已求出并引用正文表格，例如‘...详细数据已计算并记录于\textbf{正文表 X}’。对于问题二、三、五这类有明确数值解的问题，必须在摘要中直接给出最终的关键数值，例如‘...最终确定终止时刻为\textbf{449.94 s}’。同时，问题四（路径优化）和问题五（速度极限求解）应分为两个独立的段落，分别阐述其目标、方法和结论。”
+        
+        \item \textbf{针对问题3的重写草稿：}
+        AI 根据要求生成了“问题重述”、“模型假设”和“符号说明”的完整草稿。例如，在“模型假设”中，AI 提炼并生成了“理想铰接假设”、“刚体假设”、“二维平面运动假设”等五条核心假设。在“符号说明”中，AI 创建了一个包含几何、运动学、模型三大类的三线表，并列出了如 $p, b, d_i, \theta_i(t), \mathbf{P}_i(t), G_{\max}$ 等关键符号及其单位。
+    \end{enumerate}
+    \item \textbf{采纳情况：} \textbf{部分采纳并大量人工修改}。我们采纳了 AI 建议的专业术语（如“多体铰接系统”、“递归运动学模型”等）和摘要的“结果导向”修改原则。对于 AI 生成的章节草稿，我们采纳了其整体的结构框架（如假设的分类、符号表的组织形式），但所有核心内容的逻辑、数值和具体表述均由我队成员根据我们的实际模型进行了重写和最终核定。
+\end{itemize}
+
+\subsection*{阶段三：LaTeX 排版与格式优化}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{使用目的：} 解决复杂的 LaTeX 排版难题，美化文档格式。
+    \item \textbf{关键问题：} 
+        \begin{enumerate}
+            \item “如何在 LaTeX 中实现左侧文字与右侧图片的高度完全一致，并垂直居中对齐？”
+            \item “我的 LaTeX 代码在插入一个复杂的图文组合后，后续的图片和文字排版完全错乱了，应该如何解决？”
+            \item “如何使用 `listings` 宏包来高亮显示附录中的 MATLAB 代码，并添加中文标题和页眉？”
+        \end{enumerate}
+    \item \textbf{AI 回答：} 
+    AI 针对上述排版问题，提供了一系列包含分析和代码示例的详细技术方案：
+    \begin{enumerate}
+        \item \textbf{关于图文等高对齐问题：}
+        “实现严格的等高和居中对齐，需要组合使用多个 LaTeX 工具。首先，使用 \lstinline|\savebox{\imagebox}{...}| 将图片存入盒子并测量高度。然后，使用 \lstinline|\parbox| 或 \lstinline|minipage| 环境创建文字盒子，并通过 \lstinline|[\ht\imagebox]| 参数强制高度一致。最后，两个盒子都应使用 \lstinline|[t]| 选项并在内部使用 \lstinline|\vfill| 命令垂直居中内容。这可以解决因基线对齐导致的垂直错位问题。”
+
+        \item \textbf{关于布局冲突问题：}
+        “您遇到的后续内容与前文重叠的问题，是典型的 LaTeX 浮动体（float）冲突。当使用 \lstinline|\begin{figure}[H]| 包裹一个非常复杂的、非标准的布局时，LaTeX 的布局引擎可能无法正确‘关闭’这个环境，导致其影响范围‘泄露’到了后续内容中。最稳健的解决方案有两个：一是使用 \lstinline|\clearpage| 命令在复杂布局之后强制刷新页面，重置排版状态。二是彻底放弃使用 \lstinline|figure| 浮动环境，直接用非浮动的 \lstinline|\parbox| 和 \lstinline|\begin{center}| 环境来构建这个固定的图文组合，将其视为一个普通的‘大号字符块’，从而根除浮动冲突的可能。”
+
+        \item \textbf{关于代码高亮与附录格式：}
+        “要在附录中展示带语法高亮的 MATLAB 代码，您需要使用 \lstinline|listings| 宏包。首先，在导言区加载该宏包并进行配置，特别是要设置 \lstinline|extendedchars=true| 和 \lstinline|inputencoding=utf8| 以正确显示中文。然后，可以使用 \lstinline|\lstinputlisting[caption=..., label=...]{filepath.m}| 命令将外部代码文件插入。为了实现自定义页眉（如‘附录代码’），需要使用 \lstinline|fancyhdr| 宏包，并通过 \lstinline|\pagestyle{fancy}| 和 \lstinline|\fancyhead[C]{...}| 命令在附录部分激活并定义页眉内容。”
+    \end{enumerate}
+    \item \textbf{采纳情况：} \textbf{几乎完全采纳}。AI 在解决纯技术性的排版问题上提供了清晰的诊断和稳健的代码方案，我们采纳了其最终的建议，显著提升了论文的排版质量和美观度。
+\end{itemize}
+
+\subsection*{阶段四：代码文档化与清理}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{使用目的：} 快速生成符合竞赛规范的附录代码。
+    \item \textbf{关键问题：} 
+        \begin{enumerate}
+            \item “请为这段 MATLAB 代码添加关键注释，解释核心算法逻辑和与数学模型的对应关系。”
+            \item “请帮我删除这段 MATLAB 代码中所有的注释和命令行打印语句，生成一个简洁的版本用于附录。”
+        \end{enumerate}
+    \item \textbf{采纳情况：} \textbf{直接采纳}。AI 准确理解了代码逻辑，并高效地完成了注释的添加和删除工作，节省了我们大量的文档整理时间。
+\end{itemize}
+
+\section*{原创性声明}
+我队郑重声明，在所有核心研究环节，包括问题的数学抽象、模型的建立、算法的设计与选择、代码的编写与调试、以及结果的分析与结论得出等方面，均未依赖 AI 进行创造性或决策性工作。AI 的使用严格局限于上述辅助性场景。
+
+\end{document}

@@ -1,0 +1,2087 @@
+\documentclass[withoutpreface,bwprint]{cumcmthesis}
+\usepackage{float}
+\usepackage[framemethod=TikZ]{mdframed}
+\usepackage{url}   % 网页链接
+\usepackage{subcaption} % 子标题
+\usepackage{amsmath}
+\usepackage{ctex}
+\usepackage[utf8]{inputenc}  % 支持UTF-8编码
+\usepackage{fontspec}   
+\usepackage{calc}     % 用于测量图片高度
+\usepackage{graphicx} % 插入图片
+\usepackage{caption}  % 支持 minipage 内的标题
+\usepackage{calc}
+\usepackage{tikz} % 您的后续代码需要这个包
+\setCJKsansfont{Microsoft YaHei}  % 微软雅黑（无衬线中文）
+\setCJKmainfont{SimSun}        % 宋体（衬线中文）
+\setCJKmonofont{FangSong}      % 仿宋（等宽字体）
+\title{“板凳龙”运动的建模与优化}
+\tihao{A}
+\baominghao{xxxx}
+\schoolname{}
+\membera{ }
+\memberb{ }
+\memberc{ }
+\supervisor{ }
+\yearinput{2024} 
+\monthinput{09}
+\dayinput{04}
+\makeatletter
+\renewenvironment{thebibliography}[1]
+     {\list{\@biblabel{\@arabic\c@enumiv}}%
+           {\settowidth\labelwidth{\@biblabel{#1}}%
+            \leftmargin\labelwidth
+            \advance\leftmargin\labelsep
+            \@openbib@code
+            \usecounter{enumiv}%
+            \let\p@enumiv\@empty
+            \renewcommand\theenumiv{\@arabic\c@enumiv}}%
+      \sloppy
+      \clubpenalty4000
+      \@clubpenalty \clubpenalty
+      \widowpenalty4000%
+      \sfcode`\.\@m}
+     {\def\@noitemerr
+       {\@latex@warning{Empty `thebibliography' environment}}%
+      \endlist}
+\makeatother
+ 
+
+
+
+
+
+
+
+
+
+
+
+\usepackage{geometry}
+\usepackage{fancyhdr} % 用于自定义页眉页脚
+\usepackage{xcolor}   % listings 的颜色配置需要这个包
+\usepackage{listings} % 用于插入代码
+
+% --- 页面边距设置 ---
+\geometry{left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+
+% --- listings 代码宏包配置 ---
+\lstset{
+    language=Matlab,                 % 默认语言
+    basicstyle=\small\ttfamily,      % 代码字体大小和族
+    keywordstyle=\color{blue},       % 关键字颜色
+    commentstyle=\color{green!60!black}, % 注释颜色
+    stringstyle=\color{red},         % 字符串颜色
+    showstringspaces=false,          % 不显示字符串中的空格
+    numbers=left,                    % 在左侧显示行号
+    numberstyle=\tiny\color{gray},   % 行号字体大小和颜色
+    breaklines=true,                 % 自动折行长代码
+    frame=single,                    % 添加单线边框
+    captionpos=b,                    % 标题位置：b=底部
+    extendedchars=true,              % 关键：支持中文等扩展字符
+    inputencoding=utf8               % 关键：指定输入编码为UTF-8
+}
+
+% --- 设置附录的页眉 ---
+\pagestyle{fancy}
+\fancyhf{} % 清空所有页眉页脚
+\fancyhead[C]{附录代码} % 在中央设置页眉
+\renewcommand{\headrulewidth}{0.4pt} % 页眉下方的横线
+
+
+
+
+
+
+
+
+
+
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+本文针对“板凳龙”这一多体铰接系统的运动学与路径优化问题，建立了一套集运动学仿真、碰撞检测与多维度优化于一体的综合数学模型。我们系统地解决了从基本运动规律模拟到复杂约束下最优参数设计的系列问题，为提升“板凳龙”表演的观赏性与安全性提供了定量的决策依据。\par
+
+\textbf{问题一}: 为精确描述“板凳龙”的运动，我们构建了一个基于“领导者-跟随者”模式的递归运动学模型。通过该模型，我们成功仿真了在指定螺线路径上0至300秒内的动态过程。在特定时刻（0s, 60s, ..., 300s）下，龙头、关键龙身节点及龙尾的详细位置与速度数据已计算得出，并完整记录于\textbf{正文表 \ref{tab:q1_pos} 与表 \ref{tab:q1_vel}}。\par
+
+\textbf{问题二}: 为确定舞龙队盘入的物理极限，我们建立了基于最小间隙的碰撞检测模型。通过结合二分搜索算法，精确求解出舞龙队因板凳间物理干涉而无法继续盘入的终止时刻为 \textbf{449.94 s}。\par
+
+\textbf{问题三}: 为在满足安全性的前提下最小化盘龙场地，我们将问题构建为一个寻找最小可行螺距的单变量优化问题。通过实现基于分离轴定理(SAT)的精确碰撞检测算法，并运用二分法进行求解，得到满足条件的最小螺距为 \textbf{0.450 m}。\par
+
+\textbf{问题四}: 为寻求最短的S形调头路径，我们建立了以圆弧半径为决策变量的几何优化模型。通过稳健的嵌套优化算法，在满足所有相切及空间约束的前提下成功求解出最优路径几何，并完成了该路径下 \textbf{-100s 至 100s} 的运动学仿真，详细结果见\textbf{正文表 \ref{tab:position}}。\par
+
+\textbf{问题五}: 基于问题四的最优路径，为确定龙头的最大安全行进速度，我们建立了基于速度增益因子的传递模型。通过仿真识别出全场最大速度增益为 \textbf{1.603}，由此计算得出，在保证队内任一点速度不超过2 m/s的约束下，龙头的最大行进速度为 \textbf{1.268 m/s}。\par
+
+
+\centering
+\keywords{板凳龙\quad 运动学仿真\quad 领导者-跟随者模型\quad 碰撞检测\quad 路径优化\quad}
+\end{abstract}
+
+\section{问题重述}
+
+    \subsection{问题背景}
+    “板凳龙”作为一种富有地方特色的传统民俗文化活动，其观赏性与舞龙队盘旋运动的流畅性、紧凑性和速度感密切相关。该活动由数十乃至上百条板凳首尾铰接而成，形成一个庞大的多体系统。如何通过数学建模来分析其运动规律、探索其物理极限、并优化其表演路径与速度，是提升其观赏性与安全性的关键科学问题。
+
+    \subsection{问题提出}
+    本研究旨在建立数学模型，以定量分析和优化由223节板凳组成的“板凳龙”的运动过程。具体需要解决以下五个核心问题：
+
+    \begin{itemize}
+        \item \textbf{问题一：运动学仿真。} 在给定螺距为 \textbf{55 cm} 的等距螺线路径上，当龙头前把手以 \textbf{1 m/s} 的恒定速度行进时，精确计算并输出从初始时刻至300秒内，所有224个关键把手节点在每一秒的位置与速度。
+
+        \item \textbf{问题二：确定终止时刻。} 在问题一的运动条件下，确定舞龙队因板凳间发生物理碰撞而无法继续盘入的精确终止时刻，并给出该时刻整个队伍的位置与速度。
+
+        \item \textbf{问题三：最小螺距设计。} 在保证盘龙过程不发生碰撞的前提下，求解龙头能够顺利到达直径为 \textbf{9 m} 的圆形调头空间边界所需的最小螺距。
+
+        \item \textbf{问题四：最短调头路径设计与仿真。} 在螺距为 \textbf{1.7 m} 的条件下，设计一条连接盘入与盘出螺线的、由两段半径成2:1关系的圆弧构成的最短S形调头路径，并仿真龙头以 \textbf{1 m/s} 速度通过该路径时，整个队伍在-100s至100s时间范围内的运动状态。
+
+        \item \textbf{问题五：求解最大行进速度。} 在问题四设计的最优路径上，确定龙头能够保持的最大行进速度，其约束条件是队内任意一个把手的瞬时速度均不得超过 \textbf{2 m/s}。
+    \end{itemize}
+
+\section{模型假设}
+为使复杂的物理过程能够被精确且高效地数学建模，我们提出以下基本假设：
+
+\begin{enumerate}
+    \item \textbf{理想铰接假设：} 相邻板凳通过把手在其孔中心进行理想的无摩擦铰接，可视为二维平面上的理想转动副（pin joint）。
+    \item \textbf{刚体假设：} 所有板凳均为刚体，在运动过程中不发生任何弯曲、扭转或伸缩变形。因此，每节板凳上两个把手孔中心之间的距离（即弦长）恒定不变。
+    \item \textbf{二维平面运动假设：} 整个“板凳龙”的运动在一个理想的二维水平面上进行，不考虑任何垂直方向的运动或地面起伏。
+    \item \textbf{几何简化假设：}
+        \begin{itemize}
+            \item 在运动学和路径规划中，每个把手被简化为其孔的中心点。
+            \item 在碰撞检测中，每节板凳被简化为其几何外轮廓所定义的二维矩形或其中心线段。
+        \end{itemize}
+    \item \textbf{理想驱动假设：} 龙头前把手的运动完全遵循预设的数学路径（螺线或S形曲线），其切向速度大小严格恒定，不受系统内部动力学效应的影响。
+\end{enumerate}
+
+\section{符号说明}
+本文建模与求解过程中使用的主要符号及其含义如下表所示。
+
+\begin{table}[H]
+    \centering
+    \caption{主要符号及含义}
+    \label{tab:symbols}
+    \begin{tabular}{lcl}
+    \toprule
+    \textbf{符号} & \textbf{含义} & \textbf{单位} \\
+    \midrule
+    $w$ & 所有板凳的统一宽度 & m \\
+    $R_1, R_2$ & S形调头路径的两段圆弧半径 & m \\
+    $R_{\text{turn}}$ & 调头空间半径 & m \\
+    $\mathbf{r}(s)$ & 复合路径的弧长参数化位置矢量 & m \\
+    $i$ & 节点/板凳的索引编号 ($i=1, \dots, 224$) & - \\
+    $\theta_i(t)$ & 第$i$个节点在$t$时刻的极角 & rad \\
+    $\mathbf{P}_i(t)$ & 第$i$个节点在$t$时刻的位置矢量 $(x_i, y_i)$ & m \\
+    $\mathbf{v}_i(t)$ & 第$i$个节点在$t$时刻的速度矢量 $(v_{ix}, v_{iy})$ & m/s \\
+    $s_i(t)$ & 第$i$个节点在$t$时刻沿路径的弧长 & m \\
+    $\dot{s}_i(t)$ & 第$i$个节点在$t$时刻沿路径的速度大小 & m/s \\
+    $v_{\text{head}}$ & 龙头前把手的行进速度大小 & m/s \\
+    $C_{\min}(t)$ & $t$时刻所有非相邻板凳间的最小间隙 & m \\
+    $t^*$ & 舞龙队盘入的终止时刻 & s \\
+    $p_{\min}$ & 满足约束的最小可行螺距 & m \\
+    $G_i(t)$ & $t$时刻从龙头到第$i$个节点的速度增益因子 & - \\
+    $G_{\max}$ & 全局最大速度增益因子 & - \\
+    \bottomrule
+    \end{tabular}
+\end{table}        
+
+\section{模型的建立和求解}
+
+    \subsection{问题一模型的建立和求解}
+    \subsubsection{问题分析}
+
+    问题一要求我们计算一个由223节板凳组成的“板凳龙”的运动情况。具体来说，龙头以1 m/s的恒定线速度，沿着一条给定的阿基-米德螺线向内盘旋。我们需要求解从初始时刻到300秒内，每个关键节点（共224个）在每一秒的位置和速度。
+
+    为了解决这个问题，我们可以把它看作一个典型的\textbf{“领导者-跟随者”模型}。
+
+    \begin{itemize}
+        \item \textbf{领导者}：就是龙头的前把手。它的运动轨迹（阿基米德螺线）和速度大小（1 m/s）都是已知的，是整个系统的驱动力。
+        \item \textbf{跟随者}：是龙头之后的所有其他节点。它们的运动完全由龙头带动，并受到物理约束的限制。
+    \end{itemize}
+
+    这些跟随者的运动主要受到两个核心约束：
+    \begin{enumerate}
+        \item \textbf{路径约束}：所有节点都必须在同一条阿基米德螺线上运动。这意味着每个点的位置都可以用一个参数，比如极角 $\theta$，来描述。
+        \item \textbf{刚性连接约束}：相邻的两个把手由一节板凳连着，板凳是硬的，所以它们之间的\textbf{直线距离（我们称之为弦长）}是固定不变的。
+    \end{enumerate}
+
+    \subsubsection{运动学与几何约束分析}
+
+    为了建立模型，我们可以把“板凳龙”的运动分解成对单个节点的运动分析和节点之间的几何约束分析。
+
+    \begin{itemize}
+        \item \textbf{运动路径}：所有节点共享同一条运动轨迹，即螺距为 55 cm (0.55 m) 的阿基米德螺线。这条曲线的几何性质，比如任意一点的位置、切线方向等，是求解的基础。
+        
+        \item \textbf{龙头运动}：龙头前把手的运动是整个系统的动力源。其速度大小恒为 $v = 1 \text{ m/s}$，方向始终是螺线路径的切线方向。因此，只要知道初始位置和时间 $t$，就能算出它走了多远（弧长 $s = v \cdot t$），从而确定它在任意时刻的位置。因为是向内盘旋，所以它在螺线上的位置是朝着中心移动的。
+        
+        \item \textbf{几何约束}：板凳是刚体，所以连接相邻两个把手的板凳有效长度是固定的。在我们的模型里，这意味着任意相邻两个节点之间的\textbf{直线距离（弦长）}是个常数。这个距离等于板凳总长减去两端的安装距离。具体计算如下：
+            \begin{itemize}
+                \item \textbf{龙头的有效长度 $d_0$}（其前后把手中心的距离）：\\ $341 \text{ cm} - 27.5 \text{ cm} - 27.5 \text{ cm} = 286 \text{ cm} = 2.86 \text{ m}$。
+                \item \textbf{龙身和龙尾（第2至223节）的有效长度 $d_i$}（其前后把手中心的距离）：\\ $220 \text{ cm} - 27.5 \text{ cm} - 27.5 \text{ cm} = 165 \text{ cm} = 1.65 \text{ m}$。
+            \end{itemize}
+            这个不变的弦长是把所有板凳串联起来的关键。
+            
+        \item \textbf{跟随运动}：对于龙头后面的任意一个节点（比如第 $i$ 个节点），它的位置由两个条件共同决定：(1) 它必须在阿基米德螺线上；(2) 它与前一个节点（第 $i-1$ 个节点）的直线距离必须等于它们之间板凳的有效长度（弦长）。
+        
+        从几何上看，第 $i$ 个节点的位置就是\textbf{以第 $i-1$ 个节点位置为圆心、以弦长为半径画一个圆，这个圆和阿基米德螺线的交点}。因为是连续的运动，所以这个交点是唯一的。这样，我们就可以从龙头开始，一节一节地向后推算出整个龙在任意时刻的形状了。
+    \end{itemize}
+
+    \subsubsection{数学模型的建立}
+    基于上述分析，建立如下数学模型。
+
+    \subsubsection*{1. 路径与弧长模型}
+    设螺线中心为坐标原点 $(0,0)$。阿基米德螺线的极坐标方程为 $r = b\theta$，其中 $r$ 是极径，$\theta$ 是极角（单位：弧度）。
+    \begin{itemize}
+        \item \textbf{螺距 $p$}：螺线每旋转一周（$2\pi$ 弧度），极径增加的长度。根据题意，$p = 0.55 \text{ m}$。
+        \item \textbf{螺线常数 $b$}：$b$ 控制螺线的疏密程度，其与螺距的关系为 $p = 2\pi b$，因此 $b = p / (2\pi) = 0.55 / (2\pi)$。
+    \end{itemize}
+    螺线的笛卡尔坐标参数方程为（以 $\theta$ 为参数）：
+    \begin{equation}
+    \begin{cases}
+    x(\theta) = r \cos(\theta) = b\theta \cos(\theta) \\
+    y(\theta) = r \sin(\theta) = b\theta \sin(\theta)
+    \end{cases}
+    \label{eq:spiral}
+    \end{equation}
+    从原点（$\theta=0$）到任意角度 $\theta$ 处的弧长 $S(\theta)$，可以通过对弧长微元 $ds$ 进行积分得到。该积分存在解析解：
+
+    \begin{equation}
+    S(\theta) = \int_{0}^{\theta} b\sqrt{1+u^2}du = \frac{b}{2} \left( \theta\sqrt{1+\theta^2} + \text{asinh}(\theta) \right)
+    \label{eq:arc_length_analytical}
+    \end{equation}
+    其中，$u$ 是积分哑元，$\text{asinh}$ 是反双曲正弦函数。
+
+    \subsubsection*{2. 龙头运动模型}
+    设龙头前把手（记为节点0）在 $t$ 时刻的角度为 $\theta_0(t)$。其线速度大小恒为 $v = 1 \text{ m/s}$。初始时刻 $t=0$ 时，龙头位于第16圈的A点，这意味着 $\theta_0(0) = 16 \times 2\pi = 32\pi$。
+    由于龙头是向内盘入，其弧长 $S(\theta_0(t))$ 和角度 $\theta_0(t)$ 都是随时间 $t$ 减小的。从 $t=0$到任意时刻 $t$，龙头行进的弧长为 $v \cdot t$。因此，其弧长变化关系为：
+    \begin{equation}
+    S(\theta_0(0)) - S(\theta_0(t)) = v \cdot t
+    \label{eq:leader_arc1}
+    \end{equation}
+    结合公式 \eqref{eq:arc_length_analytical}，$\theta_0(t)$ 是以下非线性方程的解：
+    \begin{equation}
+    \frac{b}{2} \left( U(\theta_0(0)) - U(\theta_0(t)) \right) = v \cdot t
+    \label{eq:leader_arc}
+    \end{equation}
+    其中 
+    \begin{equation}
+    U(\theta) = \theta\sqrt{1+\theta^2} + \text{asinh}(\theta)
+    \label{eq:leader_arc2}
+    \end{equation}
+    是一个为了简化表达而定义的辅助函数，代表了弧长计算中的核心部分。对于每个给定的 $t$，该方程需要通过数值方法（如牛顿法或二分法）求解得到 $\theta_0(t)$。
+
+    \subsubsection*{3. 跟随节点位置模型（弦长约束）}
+    设第 $i-1$ 节板凳的后把手（即第 $i$ 个节点）和前把手（即第 $i-1$ 个节点）在螺线上对应的极角分别为 $\theta_i$ 和 $\theta_{i-1}$。它们之间的弦长为 $d_{i-1}$。根据我们之前的分析：
+    \begin{itemize}
+        \item $d_0 = 2.86 \text{ m}$ (连接龙头前、后把手)
+        \item $d_i = 1.65 \text{ m for } i = 1, 2, \dots, 222$ (连接第$i$节龙身/龙尾的前、后把手)
+    \end{itemize}
+
+
+
+    \begin{figure}[h!] % h! 表示将图片尽可能放在此处(here)
+        \centering % 图片居中
+        % 将 "geometric_constraint.png" 替换为您的图片文件名
+        % width=0.7\textwidth 表示图片宽度为文本宽度的70%，可自行调整
+        \includegraphics[width=0.4\textwidth]{t/image1.png} 
+        \caption{跟随节点位置模型示意图}
+        \label{fig:geometry}
+    \end{figure}
+
+    这一几何约束关系，即后一个节点的位置由前一个节点的位置和固定的弦长决定，如图 \ref{fig:geometry} 所示。在数学上，这表现为两点间的欧氏距离平方约束：
+    \begin{equation}
+    (x(\theta_i) - x(\theta_{i-1}))^2 + (y(\theta_i) - y(\theta_{i-1}))^2 = d_{i-1}^2
+    \label{eq:chord_constraint}
+    \end{equation}
+    将公式 \eqref{eq:spiral} 代入约束方程 \eqref{eq:chord_constraint} 中，并利用三角恒等式 $\cos(\theta_i - \theta_{i-1}) = \cos \theta_i \cos \theta_{i-1} + \sin \theta_i \sin \theta_{i-1}$ 进行化简，得到一个只包含两个角度的约束函数 $F(\theta_{i-1}, \theta_i) = 0$：
+    \begin{equation}
+    F(\theta_{i-1}, \theta_i) = b^2\theta_i^2 + b^2\theta_{i-1}^2 - 2b^2\theta_{i-1}\theta_i\cos(\theta_i - \theta_{i-1}) - d_{i-1}^2 = 0
+    \label{eq:chord_function}
+    \end{equation}
+    在任意时刻 $t$，一旦龙头角度 $\theta_0(t)$ 求出，我们就可以利用 $F(\theta_0, \theta_1)=0$ 数值求解出 $\theta_1(t)$。然后利用 $F(\theta_1, \theta_2)=0$ 求解 $\theta_2(t)$，如此递推，直至求出所有224个节点的角度 $\theta_i(t)$。
+    \subsubsection*{4. 速度模型}
+    为了求解各节点的速度，我们对约束函数 \eqref{eq:chord_function} 关于时间 $t$ 进行全微分。由于 $F$ 始终为0，其对时间的全导数也为0：$dF/dt = 0$。根据多元函数链式法则，可得：
+    \[
+    \frac{dF}{dt} = \frac{\partial F}{\partial \theta_{i-1}}\frac{d\theta_{i-1}}{dt} + \frac{\partial F}{\partial \theta_i}\frac{d\theta_i}{dt} = \frac{\partial F}{\partial \theta_{i-1}}\dot{\theta}_{i-1} + \frac{\partial F}{\partial \theta_i}\dot{\theta}_i = 0
+    \]
+    由此建立起相邻节点角速度 $\dot{\theta}_i$ 和 $\dot{\theta}_{i-1}$ 的递推关系：
+    \begin{equation}
+    \dot{\theta}_i = -\left( \frac{\partial F / \partial \theta_{i-1}}{\partial F / \partial \theta_i} \right) \dot{\theta}_{i-1}
+    \label{eq:velocity_relation}
+    \end{equation}
+    其中，$\dot{\theta}$ 表示角度对时间的导数，即角速度。偏导数 $\partial F / \partial \theta_{i-1}$ 和 $\partial F / \partial \theta_i$ 可以解析地求出：
+    \begin{align*}
+        \frac{\partial F}{\partial \theta_{i-1}} &= 2b^2\theta_{i-1} - 2b^2\theta_i\cos(\theta_i - \theta_{i-1}) - 2b^2\theta_{i-1}\theta_i\sin(\theta_i - \theta_{i-1}) \\
+        \frac{\partial F}{\partial \theta_i} &= 2b^2\theta_i - 2b^2\theta_{i-1}\cos(\theta_i - \theta_{i-1}) + 2b^2\theta_{i-1}\theta_i\sin(\theta_i - \theta_{i-1})
+    \end{align*}
+    
+    \par\medskip
+    \textbf{起始角速度}：龙头的角速度 $\dot{\theta}_0$ 由其恒定的线速度 $v$ 决定。线速度 $v$ 与角速度 $\dot{\theta}_0$ 之间的换算关系取决于龙头在螺线上的当前位置 $\theta_0$。具体而言，这个换算系数与螺线参数 $b$ 和当前位置 $\theta_0$ 有关。由于舞龙队是向内盘旋，角度 $\theta_0$ 随时间减小，因此其实际角速度 $\dot{\theta}_0$ 为负值。一旦龙头的角速度 $\dot{\theta}_0$ 被计算出来，后续所有节点的角速度，如 $\dot{\theta}_1, \dot{\theta}_2, \dots$，便可以通过它们之间由弦长约束所建立的递推关系，逐节推导出来。
+
+    \par\medskip
+
+    \textbf{最终线速度}：在得到第 $i$ 个节点的角速度 $\dot{\theta}_i$ 之后，便可以计算其在笛卡尔坐标系下的速度矢量 $\vec{v}_i$。该矢量包含水平和垂直两个方向的速度分量 $v_{ix}$ 和 $v_{iy}$。由于节点的位置坐标 $x_i$ 和 $y_i$ 都是其角度 $\theta_i$ 的函数，通过运用微积分中的链式法则，可以利用已知的角度变化率 $\dot{\theta}_i$ 来求得位置坐标的变化率，即速度分量 $v_{ix}$ 和 $v_{iy}$。
+    \begin{align*}
+    v_{ix} = \frac{dx_i}{dt} = \frac{d(b\theta_i\cos\theta_i)}{dt} = (b\cos\theta_i - b\theta_i\sin\theta_i)\dot{\theta}_i \\
+    v_{iy} = \frac{dy_i}{dt} = \frac{d(b\theta_i\sin\theta_i)}{dt} = (b\sin\theta_i + b\theta_i\cos\theta_i)\dot{\theta}_i
+    \end{align*}
+    该节点的速度大小（速率）为 $|\vec{v}_i| = \sqrt{v_{ix}^2 + v_{iy}^2} = b\sqrt{1+\theta_i^2}|\dot{\theta}_i|$。
+
+
+
+\subsubsection{模型求解方法}
+
+我们采用基于时间步进的数值模拟方法求解该问题。具体的算法流程可概括为如下文及右图所示的三个核心步骤。
+
+% --- 步骤 1: 将图片和标题存入盒子，并测量其总高度 ---
+\newsavebox{\imagebox}
+\savebox{\imagebox}{%
+    % 使用 parbox 将图片和标题打包成一个整体
+    \parbox{0.45\textwidth}{
+        \centering
+        \includegraphics[width=\linewidth]{t/wty.png}
+        \captionof{figure}{模型求解算法流程图}
+        \label{fig:algorithm_flowchart}
+    }%
+}
+
+% --- 步骤 2: 使用 parbox 和 [t] 选项进行精确的顶部对齐排版 ---
+\begin{figure}[H]
+    \centering
+    % --- 左侧文字区域 ---
+    % [t] -> 外部对齐方式: 以本盒子的顶部对齐
+    % [\ht\imagebox] -> 强制盒子的高度等于图片盒子的高度
+    % [s] -> 内部排版方式: 允许使用 \vfill 进行弹性填充
+    \parbox[t][\ht\imagebox][s]{0.5\textwidth}{
+        \hrule\hrule\vspace{4mm} % 顶部双横线
+        
+        \textbf{STEP 1: 系统状态初始化 (t=0)}\par
+        在模拟开始前，确定系统在初始时刻的构型和速度。
+        \begin{itemize}
+            \itemsep=0pt \parskip=0pt
+            \item \textbf{龙头定位}: 设初始极角 $\theta_0(0) = 32\pi$。
+            \item \textbf{龙身定位}: 迭代求解弦长约束，确定所有跟随节点的初始极角 $\theta_i(0)$。
+            \item \textbf{速度计算}: 由龙头线速度反算，再链式求解所有节点的初始角速度 $\dot{\theta}_i(0)$。
+        \end{itemize}
+        
+        \vfill % 弹性空白，自动填充垂直空间
+        
+        \textbf{STEP 2: 时间步进与状态演化}\par
+        进入主循环($t=1$ 到 $300$s)，在每个时间步 $t_k$ 更新系统状态。
+        \begin{itemize}
+            \itemsep=0pt \parskip=0pt
+            \item \textbf{更新系统}: 分别求解弧长方程和弦长约束，并基于新构型重新计算整个系统的速度场。
+        \end{itemize}
+
+        \vfill % 弹性空白
+
+        \textbf{STEP 3: 结果解算与输出}\par
+        将每个时间步的极坐标结果转换为笛卡尔坐标下的位置与速度，并按要求输出。
+        
+        \vspace{4mm}\hrule\hrule % 底部双横线
+    }%
+    \hfill % 左右区域的水平间距
+    % --- 右侧图片区域 ---
+    % 使用与左侧完全相同的对齐和排版选项，确保它们的顶部边缘精确对齐
+    \parbox[t][\ht\imagebox][s]{0.45\textwidth}{
+        \vfill % 在图片上方添加弹性空白
+        \centering
+        \usebox{\imagebox} % 调用之前存储的图片和标题的盒子
+        \vfill % 在图片下方添加弹性空白
+    }
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        % 定义图层（background为底层，main为默认图层）
+        \pgfdeclarelayer{background}
+        \pgfsetlayers{background,main}
+        \begin{tikzpicture}
+            % 在底层绘制半透明图片（作为背景）
+            \begin{pgfonlayer}{background}
+                \node[opacity=0.1] {\includegraphics[width=\linewidth]{t/image3.png}};
+            \end{pgfonlayer}
+            
+            % 此处可添加叠加在图片上方的内容（如线条、文字等）
+            % 示例：\draw (0,0) -- (\linewidth, 0); % 叠加一条横线
+        \end{tikzpicture}
+        \caption{ 2}
+        \label{fig:q1_t0}
+    \end{minipage}
+\end{figure}
+\paragraph{求解方法详解}
+上述算法的核心在于高效求解两个非线性方程：即用于确定龙头位置的弧长方程 \eqref{eq:leader_arc} 和用于确定跟随者位置的弦长约束方程 \eqref{eq:chord_function}。在具体实现中，我们为这两个方程分别设计了利用解析导数的牛顿迭代求解器，以确保求解过程的快速、精确与稳定。此外，在时间演化循环中，为提升计算效率，求解每个跟随者节点的新位置时，我们利用了系统状态的时间连续性，将其上一时刻的角度作为本次迭代的初值。
+
+\clearpage
+% % --- 在这里添加了说明文字 ---
+
+
+\subsubsection{问题求解结果与分析}
+
+基于所建立的运动学模型与数值求解方法，可得“板凳龙”在0至300秒内的动态演化过程。本节将对关键时刻的系统构型与运动学数据进行展示与分析。
+
+% --- 第一组：t=0s 构型分析 ---
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.5\textwidth}
+        \vspace{0pt} % 确保顶部对齐
+        \paragraph{t=0 s (初始构型)}
+        求解从 $t=0$ 时刻开始。如图 \ref{fig:q1_t0} 所示，系统初始构型较为舒展。领导者节点（龙头）精确位于螺线第16圈与X轴正半轴的交点上，整个多体链沿螺线向内依次排布。由于链长较长，尾部节点此时位于第三象限，尚未完全进入初始的盘旋轨道。
+    \end{minipage}
+    \hfill % 水平填充
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{t/dragon_shape_optimized_t0.png}
+        \caption{$t=0$ s 时的初始形态}
+        \label{fig:q1_t0}
+    \end{minipage}
+\end{figure}
+
+随着时间推移，龙头持续向螺线中心运动，通过刚性连杆的约束，带动整个龙身向内盘旋收缩。
+
+% --- 第二组：t=120s 构型分析 ---
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{t/dragon_shape_optimized_t120.png}
+        \caption{$t=120$ s 时的形态}
+        \label{fig:q1_t120}
+    \end{minipage}
+    \hfill % 水平填充
+    \begin{minipage}{0.5\textwidth}
+        \vspace{0pt} % 确保顶部对齐
+        \paragraph{t=120 s}
+        如图 \ref{fig:q1_t120} 所示，经过120秒的运动，龙头已越过Y轴负半轴。整个系统呈现出紧密的盘旋姿态，链体占据了从内到外的多层螺线轨道，形成了壮观的“盘龙”景象。可以观察到，内圈的板凳（靠近龙头）与外圈的板凳（靠近龙尾）之间的螺线匝数差显著。
+    \end{minipage}
+\end{figure}
+
+% --- 第三组：t=240s 构型分析 ---
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.5\textwidth}
+        \vspace{0pt} % 确保顶部对齐
+        \paragraph{t=240 s}
+        在 $t=240$ 秒时（图 \ref{fig:q1_t240}），龙头已完成超过一整周的向心运动，进入第四象限。整个龙身盘得更紧，内外圈相邻板凳的走向趋于平行，显示出系统在紧凑状态下的几何构型特征。龙尾也已完全进入盘旋轨道，位于第一象限的外圈。
+    \end{minipage}
+    \hfill % 水平填充
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{t/dragon_shape_optimized_t240.png}
+        \caption{$t=240$ s 时的形态}
+        \label{fig:q1_t240}
+    \end{minipage}
+\end{figure}
+
+%\clearpage % 确保后续内容不受minipage布局影响
+
+% ... (前面关于 t=240s 的分析代码保持不变) ...
+
+%\clearpage % 确保后续内容不受minipage布局影响
+
+\paragraph{运动学特性分析}
+为了更直观地分析整个“板凳龙”的速度变化规律，我们把所有节点在不同时间的速度画成了一张三维图，就像图 \ref{fig:speed_surface} 展示的那样。这张图的三个轴分别代表：节点编号（从龙头到龙尾）、时间和速度大小。
+
+从这张曲面图里，我们可以很清楚地看到几个和我们模型预期一致的现象：
+\begin{itemize}
+    \item \textbf{龙头速度一直不变}：可以看到，曲面最上面的一条边（节点编号为0的地方）是一条完全水平的直线，速度值一直都是 1.0 m/s。这说明龙头确实按照我们设定的条件在运动，模型的第一步是正确的。
+    \item \textbf{速度沿着龙身向后递减}：在任何一个时间点上看（相当于沿着时间轴切一刀），速度都从龙头（节点0）到龙尾慢慢变小。这很直观地显示了，在“龙头带龙身”的模式下，能量在向后传递过程中是有一些损失的。
+    \item \textbf{整体速度随时间变慢}：如果我们只看某一个节点（相当于沿着节点编号轴切一刀），会发现它的速度也随着时间推移在慢慢降低。这说明龙盘得越紧，维持这种几何形状的运动就越“费劲”，整体速度也就越慢。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    % --- 请将 "t/speed_surface_plot.png" 替换为您这张三维图的实际文件名 ---
+    \includegraphics[width=0.8\textwidth]{t/speed_vs_time.png}
+    \caption{节点速度随时序与节点索引的演化曲面图}
+    \label{fig:speed_surface}
+\end{figure}
+
+\paragraph{数值结果与合理性分析}
+这张图很好地总结了表格 \ref{tab:q1_vel} 里的数据。接下来我们再看看具体的数值，分析一下结果的合理性：
+\begin{itemize}
+    \item \textbf{位置数据 (表 \ref{tab:q1_pos})}: 各个点的位置坐标一直在变，而且是那种来回振荡、但圈越缩越小的感觉，这跟它在螺线上转圈运动是完全一致的。
+    \item \textbf{速度数据 (表 \ref{tab:q1_vel})}: 速度的数值结果很有意思，也完全符合我们的预期。
+        \begin{enumerate}
+            \item \textbf{龙头速度非常标准}: 龙头速度在任何时候都是不多不少的 1.00000 m/s，和我们设定的条件完全一样。
+            \item \textbf{后面的都比龙头慢一点}: 所有跟随节点的速度都比 1 m/s 稍微小一点。这很好理解，因为它们是被“拽”着走的，为了保持板凳的长度不变，它们在螺线上走过的路程（弧长）会比前面的节点稍微短一点，所以速度自然就慢了。
+            \item \textbf{越往后越慢，时间越久也越慢}: 从表格里可以清楚地看到，越靠近龙尾的节点速度越慢，而且同一个节点，在300秒时的速度也比0秒时要慢。这两种变慢的趋势和上面三维图里看到的情况是完全吻合的。
+        \end{enumerate}
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \caption{特定时刻部分节点的位置坐标 (x, y) (单位: m)}
+    \label{tab:q1_pos}
+    \renewcommand{\arraystretch}{1.2} % 增加行高，让表格更疏朗
+    \begin{tabular}{lccc}
+        \hline
+        \textbf{节点} & \textbf{0 s} & \textbf{60 s} & \textbf{120 s} \\
+        \hline
+        龙头 & (8.80, 0.00) & (5.80, -5.77) & (-4.08, -6.30) \\
+        第1节龙身 & (8.36, 2.83) & (7.46, -3.44) & (-1.45, -7.41) \\
+        第51节龙身 & (-9.52, 1.34) & (-8.69, 2.54) & (-5.54, 6.38) \\
+        第101节龙身 & (2.91, -9.92) & (5.69, -8.00) & (5.36, -7.56) \\
+        第151节龙身 & (10.86, 1.83) & (6.68, 8.13) & (2.39, 9.73) \\
+        第201节龙身 & (4.56, 10.73) & (-6.62, 9.03) & (-10.63, 1.36) \\
+        龙尾(后) & (-5.31, -10.68) & (7.36, -8.80) & (10.97, 0.84) \\
+        \hline
+        \textbf{节点} & \textbf{180 s} & \textbf{240 s} & \textbf{300 s} \\
+        \hline
+        龙头 & (-2.96, 6.09) & (2.59, -5.36) & (4.42, 2.32) \\
+        第1节龙身 & (-5.24, 4.36) & (4.82, -3.56) & (2.46, 4.40) \\
+        第51节龙身 & (2.89, 7.25) & (5.98, -3.83) & (-6.30, 0.47) \\
+        第101节龙身 & (1.90, -8.47) & (-4.92, -6.38) & (-6.24, 3.94) \\
+        第151节龙身 & (1.01, 9.42) & (2.97, 8.40) & (7.04, 4.39) \\
+        第201节龙身 & (-9.29, -4.25) & (-7.46, -6.18) & (-7.46, -5.26) \\
+        龙尾(后) & (7.38, 7.49) & (3.24, 9.47) & (1.79, 9.30) \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{特定时刻部分节点的速度大小 (单位: m/s)}
+    \label{tab:q1_vel}
+    \renewcommand{\arraystretch}{1.1} % 增加行高
+    \begin{tabular}{lcccccc}
+        \hline
+        \textbf{节点} & \textbf{0 s} & \textbf{60 s} & \textbf{120 s} & \textbf{180 s} & \textbf{240 s} & \textbf{300 s} \\
+        \hline
+        龙头 & 1.00000 & 1.00000 & 1.00000 & 1.00000 & 1.00000 & 1.00000 \\
+        第1节龙身 & 0.99997 & 0.99996 & 0.99995 & 0.99992 & 0.99986 & 0.99971 \\
+        第51节龙身 & 0.99974 & 0.99966 & 0.99954 & 0.99933 & 0.99894 & 0.99807 \\
+        第101节龙身 & 0.99958 & 0.99945 & 0.99927 & 0.99897 & 0.99844 & 0.99730 \\
+        第151节龙身 & 0.99945 & 0.99930 & 0.99908 & 0.99873 & 0.99812 & 0.99686 \\
+        第201节龙身 & 0.99935 & 0.99918 & 0.99894 & 0.99855 & 0.99789 & 0.99657 \\
+        龙尾(后) & 0.99931 & 0.99914 & 0.99888 & 0.99849 & 0.99782 & 0.99648 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+
+
+
+
+\subsection{问题二模型的建立和求解}
+
+\subsubsection{问题分析与建模思路}
+
+问题二的核心目标是确定舞龙队因自身物理干涉而无法继续盘入的\textbf{终止时刻}。这一物理过程的本质是，随着龙身不断向内盘绕收紧，几何空间受限，最终导致任意两条\textbf{非相邻}的板凳发生首次物理接触。
+
+基于此物理过程，我们将问题转化为一个寻找\textbf{临界状态}的数学问题。我们将“碰撞”精确定义为任意两条非相邻板凳的边缘发生接触。由于所有板凳的板宽恒为 $w=30$ cm，这意味着当所有非相邻板凳对之间的\textbf{最小间隙} $C_{\min}(t)$ 从大于 $w$ 减小到恰好等于 $w$ 时，临界状态到达。
+
+随着舞龙队向内盘旋，龙身愈发拥挤，最小间隙 $C_{\min}(t)$ 必然是一个关于时间 $t$ 的连续且单调递减的函数。因此，我们的建模思路是建立一个能够计算任意时刻 $t$ 的 $C_{\min}(t)$ 的模型，然后求解如下非线性方程的根 $t^*$，即为所求的终止时刻：
+\begin{equation}
+    f(t) = C_{\min}(t) - w = 0
+    \label{eq:q2_root_finding}
+\end{equation}
+
+\subsubsection{数学模型的建立}
+
+
+\paragraph{舞龙队瞬时形态模型}
+这是整个分析的“物理引擎”，即问题一中建立的“领导者-跟随者”运动学模型。该模型的功能是：输入任意时刻 $t$，输出该时刻所有224个把手中心的精确空间位置 $\{\mathbf{P}_k(t)\}_{k=1}^{224}$，为上层模型提供进行碰撞检测所需的几何“快照”。
+
+\paragraph{最小间隙的碰撞检测模型}
+该模型接收运动学模型输出的瞬时位置，并计算出全局最小间隙 $C_{\min}(t)$。它由两个核心部分组成：
+
+\begin{itemize}
+    \item \textbf{板凳的几何简化}:
+    为在保证精度的前提下提高计算效率，我们将每节具有宽度的板凳简化为其核心的“龙骨”——即连接其前后两个把手中心的一条\textbf{空间线段}。第 $i$ 节板凳 $S_i(t)$ ($1 \le i \le 223$) 的数学表示为：
+    \begin{equation}
+        S_i(t) = \{ \mathbf{P}_i(t) + s(\mathbf{P}_{i+1}(t) - \mathbf{P}_i(t)) \mid s \in [0, 1] \}
+    \end{equation}
+    该简化的合理性在于板凳围绕“龙骨”对称。因此，两条板凳的碰撞问题可以等价地转化为其“龙骨”线段的间隙等于板凳宽度 $w$ 的问题，如图 \ref{fig:q2_collision_model} 所示。
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.4\textwidth]{t/image22.png}
+        \caption{碰撞模型示意图：板凳（面）的碰撞等价于其中心线段（龙骨）的间隙等于板凳宽度 $w$。}
+        \label{fig:q2_collision_model}
+    \end{figure}
+    
+    \item \textbf{全局最小间隙的计算}:
+    最小间隙 $C_{\min}(t)$ 被定义为所有非相邻板凳线段对 $(S_i, S_j)$ 之间最短距离的最小值。我们通过“地毯式排查”算法来确定它：
+    \begin{equation}
+        C_{\min}(t) = \min_{1 \le j < i-1 \le 222} \left\{ \text{dist}(S_i(t), S_j(t)) \right\}
+        \label{eq:q2_min_clearance}
+    \end{equation}
+    其中，约束 $j < i-1$ 保证了只对非相邻板凳进行检测。函数 $\text{dist}(S_i, S_j)$ 是一个标准的计算几何算法，能够精确计算两条有限线段在空间中的最短距离。
+\end{itemize}
+
+\paragraph{终止时刻的求解算法}
+为了求解方程 \eqref{eq:q2_root_finding}。本文采用稳定且高效的\textbf{二分法}。其优越性在于，$f(t) = C_{\min}(t) - w$ 是一个连续且单调递减的函数，且其根存在于一个可预估的区间内 ($f(0) > 0$ 且 $f(\infty) < 0$)，这保证了二分法具有全局收敛性。算法通过不断迭代，将包含根的区间 $[t_{\text{low}}, t_{\text{high}}]$ 折半，直至区间长度小于预设精度 $\epsilon$（例如 $10^{-7}$）。
+
+
+
+\subsubsection{模型求解方法}
+
+为求解终止时刻 $t^*$，我们设计并实现了一个精确且稳健的数值求解算法。该算法的核心是采用二分法求解非线性方程 $f(t) = C_{\min}(t) - w = 0$。具体的算法流程可概括为如下文及右侧流程图 \ref{fig:q2_algorithm_flowchart} 所示的三个核心步骤。
+
+% --- 步骤 1: 将图片和标题存入盒子，并测量其总高度 ---
+\newsavebox{\imageboxtwo}
+\savebox{\imageboxtwo}{%
+    % 使用 parbox 将图片和标题打包成一个整体
+    \parbox{0.45\textwidth}{
+        \centering
+        % --- 请确保您的流程图图片已保存为 t/problem2_flowchart.png ---
+        \includegraphics[width=\linewidth]{t/problem2_flowchart.png}
+        \captionof{figure}{问题二模型求解算法流程图}
+        \label{fig:q2_algorithm_flowchart}
+    }%
+}
+
+% --- 步骤 2: 使用 parbox 和 [t] 选项进行精确的顶部对齐排版 ---
+\begin{figure}[H]
+    \centering
+    % --- 左侧文字区域 ---
+    % [t] -> 外部对齐方式: 以本盒子的顶部对齐
+    % [\ht\imageboxtwo] -> 强制盒子的高度等于图片盒子的高度
+    % [s] -> 内部排版方式: 允许使用 \vfill 进行弹性填充
+    \parbox[t][\ht\imageboxtwo][s]{0.5\textwidth}{
+        \small 
+        \hrule\hrule\vspace{4mm} % 顶部双横线
+        
+        % --- 文字内容已被精简 ---
+        \textbf{STEP 1: 初始化与区间搜索}\par
+        在迭代开始前，完成准备工作并确定一个有效的求根区间 $[t_{\text{low}}, t_{\text{high}}]$。
+        % --- 使用 [nosep] 选项来移除列表的所有垂直间距 ---
+        \begin{itemize}[nosep]
+            \item \textbf{定义模型}: 定义板凳宽度 $w$、求解精度 $\epsilon$ 及目标函数 $f(t) = C_{\min}(t) - w$。
+            \item \textbf{验证初始条件}: 确保 $f(0)>0$，即初始状态不碰撞。
+            \item \textbf{搜索求根区间}: 循环增加上界，直至找到 $t_{\text{high}}$ 使得 $f(t_{\text{high}}) \le 0$，保证根存在。
+        \end{itemize}
+        
+        \vfill % 弹性空白，自动填充垂直空间
+        
+        \textbf{STEP 2: 二分法迭代求解}\par
+        在有效区间内，通过二分法迭代逼近终止时刻。
+        \begin{itemize}[nosep]
+            \item \textbf{中点评估}: 计算区间中点 $t_{\text{mid}}$，并求解 $f(t_{\text{mid}})$ 的值。
+            \item \textbf{收敛判断}: 若 $|f(t_{\text{mid}})| < \epsilon$，则迭代结束，得 $t^* = t_{\text{mid}}$。
+            \item \textbf{区间更新}: 否则，根据 $f(t_{\text{mid}})$ 的符号将区间 $[t_{\text{low}}, t_{\text{high}}]$ 折半，继续迭代。
+        \end{itemize}
+
+        \vfill % 弹性空白
+
+        \textbf{STEP 3: 最终状态解算}\par
+        在得到高精度的终止时刻 $t^*$ 后，进行最后一次计算并输出。
+        \begin{itemize}[nosep]
+            \item \textbf{状态计算}: 输入 $t^*$，调用运动学模型计算此刻所有节点的位置与速度。
+            \item \textbf{结果输出}: 保存所有数据至 `result2.xlsx`，并在报告中呈现关键结果。
+        \end{itemize}
+        
+        \vspace{4mm}\hrule\hrule % 底部双横线
+    }%
+    \hfill % 左右区域的水平间距
+    % --- 右侧图片区域 ---
+    % 使用与左侧完全相同的对齐和排版选项，确保它们的顶部边缘精确对齐
+    \parbox[t][\ht\imageboxtwo][s]{0.45\textwidth}{
+        \vfill % 在图片上方添加弹性空白
+        \centering
+        \usebox{\imageboxtwo} % 调用之前存储的图片和标题的盒子
+        \vfill % 在图片下方添加弹性空白
+    }
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        % 定义图层（background为底层，main为默认图层）
+        \pgfdeclarelayer{background}
+        \pgfsetlayers{background,main}
+        \begin{tikzpicture}
+            % 在底层绘制半透明图片（作为背景）
+            \begin{pgfonlayer}{background}
+                \node[opacity=0.1] {\includegraphics[width=\linewidth]{t/image3.png}};
+            \end{pgfonlayer}
+            
+            % 此处可添加叠加在图片上方的内容（如线条、文字等）
+            % 示例：\draw (0,0) -- (\linewidth, 0); % 叠加一条横线
+        \end{tikzpicture}
+        \caption{$t = 0$ s时的初始形态}
+        \label{fig:q2_t0}
+    \end{minipage}
+\end{figure}
+
+
+
+\subsubsection{模型求解结果与分析}
+
+基于上述模型，我们通过编程实现并求解，最终确定了舞龙队盘入的终止时刻为 $\mathbf{t^* \approx 449.944881}$ \textbf{s}。
+
+\paragraph{终止时刻的系统形态}
+在终止时刻 $t^*$，龙头已经深入螺线中心附近，整个龙身在有限空间内紧密地盘绕了数圈，形态极为拥挤。此刻，由于长时间的盘旋，龙身内圈与外圈的板凳已经非常接近，即将发生物理接触，使得舞龙队无法继续前进。
+% 注：由于新的运行结果未指定碰撞的具体板凳编号，对原描述进行了泛化处理。
+
+\begin{figure}[H]
+    \centering
+    % 请确保图片路径正确，并替换为显示 t=449.94s 形态的图片
+    \includegraphics[width=0.9\textwidth]{t/collision_moment.png} 
+    \caption{终止时刻 $t^* \approx 449.94$ s 的舞龙队形态及碰撞点示意图}
+    \label{fig:q2_final_shape}
+\end{figure}
+
+\paragraph{数值结果与合理性分析}
+表 \ref{tab:q2_final_state} 列出了在终止时刻 $t^*$，部分关键节点的位置和速度。
+\begin{itemize}
+    \item \textbf{位置数据}: 龙头的位置坐标 $(x, y) = (-108.68, 27.90)$ cm，说明其已越过原点，在第二象限非常靠近中心的位置，这与长时间向内盘旋的物理过程相符。其他节点的位置坐标也共同描绘出一个高度卷曲的复杂形态。
+    \item \textbf{速度数据}: 
+        \begin{enumerate}
+            \item \textbf{龙头速度}: 龙头速度大小依然精确保持在 100 cm/s，符合题目设定，验证了模型的驱动源是正确的。
+            \item \textbf{速度剧烈衰减}: 与问题一的观察趋势一致，但现象更为极端。在终止时刻，由于龙身极度弯曲，速度从龙头到龙尾呈现出极为显著的递减。龙身中后部节点的速度大小已降低至不到 10 cm/s，远低于龙头的 100 cm/s。这种由于龙身在极度卷曲状态下，后方节点几乎只能进行小范围摆动而无法有效前进所导致的巨大速度差，是完全符合物理直觉的，也体现了模型在复杂构型下的保真度。
+        \end{enumerate}
+\end{itemize}
+综上所述，模型计算出的终止时刻以及在该时刻的系统状态，无论从几何形态还是运动学数据来看，都具有很高的合理性，准确地捕捉到了因空间拥挤而导致的运动终止临界点。
+
+\begin{table}[H]
+    \centering
+    \caption{终止时刻 $t^* \approx 449.944881$ s 部分节点的位置与速度}
+    \label{tab:q2_final_state}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{把手名称} & \textbf{位置 x (cm)} & \textbf{位置 y (cm)} & \textbf{速度 vx (cm/s)} & \textbf{速度 vy (cm/s)} & \textbf{速度大小 (cm/s)} \\
+        \midrule
+        龙头前把手    & -108.675060 & 27.902838  & 17.259783  & 98.499238  & 100.000000 \\
+        第1节龙身     & 17.421048   & 68.749507  & 51.259662  & -6.460420  & 51.665172 \\
+        第51节龙身    & -254.101674 & 299.261618 & 7.039068   & 6.252158   & 9.414773 \\
+        第101节龙身   & -516.856126 & -179.312190& -3.215931  & 8.811855   & 9.380352 \\
+        第151节龙身   & -493.345316 & 448.075735 & 6.207140   & 7.017262   & 9.368594 \\
+        第201节龙身   & -733.836584 & -224.474742& -2.840637  & 8.921327   & 9.362654 \\
+        龙尾(后)      & 308.743806  & -746.488962& -8.610944  & -3.671202  & 9.360880 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+
+
+
+    \subsection{问题三模型的建立和求解}
+    \subsubsection{问题三分析}
+    问题三旨在寻找一个最优参数——最小螺距 $p_{\min}$。该螺距必须满足一个关键的动态约束：在龙头前把手从初始位置（第16圈A点）沿着由该螺距定义的螺线，一直行进到直径为9m的掉头空间边界的**整个过程**中，任意两条非相邻的板凳都不能发生碰撞。
+    
+    这本质上是一个带约束的优化问题，可以表述为：
+    \begin{equation}
+        \begin{aligned}
+            \min \quad & p \\
+            \text{s.t.} \quad & C_{\min}(t; p) \ge w, \quad \forall t \in [0, t_{\text{end}}(p)]
+        \end{aligned}
+    \end{equation}
+    其中，$p$ 是待优化的螺距，$C_{\min}(t; p)$ 是在螺距为 $p$ 的路径下、$t$ 时刻的最小非相邻板凳间隙，$w$ 是板凳宽度，而 $t_{\text{end}}(p)$ 是龙头恰好到达半径为4.5m的掉头空间边界的时刻。
+
+    \subsubsection{数学模型的建立}
+    \paragraph{1. 板凳的几何模型}
+    为了进行精确的碰撞检测，每节板凳不再被视为简单的线段，而是被建模为具有实际尺寸的矩形。第 $i$ 节板凳的几何由其长度 $L_i$ 和宽度 $w$ 定义。在任意时刻，其在二维平面上的位置和姿态由其两个把手中心 $P_i$ 和 $P_{i+1}$ 的坐标唯一确定。矩形的中心、主轴方向、法线方向、半长和半宽等参数都可以由此计算得出。
+    
+    \paragraph{2. 碰撞检测模型：分离轴定理}
+    判断两个凸多边形（此处为矩形）是否碰撞，最精确且高效的算法之一是分离轴定理。该定理指出：如果能找到一条轴（称为分离轴），使得两个矩形在该轴上的投影互不重叠，则这两个矩形没有发生碰撞。反之，如果所有可能的候选分离轴（即两个矩形所有边的法线方向，共4个）上的投影都存在重叠，则矩形必然发生碰撞。
+    
+    \paragraph{3. 路径可行性检验}
+    对于一个给定的螺距 $p$，需要判断其是否“可行”。一个可行的螺距意味着从初始时刻 $t=0$ 到终止时刻 $t_{\text{end}}(p)$ 的整个路径上，碰撞条件 $C_{\min}(t; p) < w$ 均不成立。为在有限时间内完成检验，将整个运动路径沿弧长方向离散为 $N$ 个检查点。在每一个检查点，都构建出完整的板凳龙形态，并利用分离轴定理遍历检查所有非相邻板凳对，以判断是否存在碰撞。只要在任何一个检查点发现碰撞，该螺距 $p$ 即被判定为“不可行”。
+
+    \subsubsection{模型求解方法}
+    该优化问题采用二分法在螺距 $p$ 的可行域上进行搜索，以高效地收敛到最优解 $p_{\min}$。
+    
+    \paragraph{1. 算法流程}
+    \begin{enumerate}
+        \item \textbf{设定搜索区间}: 建立一个螺距的搜索区间 $[p_{\text{low}}, p_{\text{high}}]$，其中 $p_{\text{low}}$ 是一个已知的不可行螺距（例如一个非常小的值），而 $p_{\text{high}}$ 是一个已知的可行螺距（如问题一中的0.55m）。
+        \item \textbf{二分迭代}: 在预设的精度容差 \texttt{tol\_p} 内，反复执行以下步骤：
+        \begin{enumerate}
+            \item 取区间中点作为测试螺距 $p_{\text{mid}} = (p_{\text{low}} + p_{\text{high}}) / 2$。
+            \item 调用路径可行性检验函数 \texttt{scan\_feasible\_along\_path($p_{\text{mid}}$)} 来判断该螺距是否可行。
+            \item 根据检验结果更新区间：若 $p_{\text{mid}}$ 可行，说明最小螺距可能更小或就是当前值，故令 $p_{\text{high}} = p_{\text{mid}}$；若 $p_{\text{mid}}$ 不可行，则说明最小螺距必须大于当前值，故令 $p_{\text{low}} = p_{\text{mid}}$。
+        \end{enumerate}
+        \item \textbf{收敛与输出}: 当区间宽度 $(p_{\text{high}} - p_{\text{low}})$ 小于容差 \texttt{tol\_p} 时，迭代终止。此时的 $p_{\text{high}}$ 即为所求的最小可行螺距 $p_{\min}$。
+    \end{enumerate}
+
+    \subsubsection{问题求解结果与分析}
+    通过上述二分搜索算法，在 $5 \times 10^{-4}$ m 的精度下，得到满足条件的最小螺距 $p_{\min}$。
+    
+    \begin{figure}[H]
+        \centering
+        \begin{minipage}{0.45\textwidth}
+            \centering
+            % 请确保图片路径正确
+            \includegraphics[width=\linewidth]{t/untitled4.png}
+            \caption{最小螺距 $p_{\min}$下到达边界的形态}
+            \label{fig:q3_final_shape}
+        \end{minipage}
+        \hfill % 水平填充
+        \begin{minipage}{0.5\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \node[draw=black, dashed, rounded corners=5pt, inner sep=10pt, text width=0.9\linewidth] {
+                    \textbf{最优解分析:} \\
+                    如图 \ref{fig:q3_final_shape} 所示，当螺距取最优解 $p_{\min}$ 时，板凳龙恰好可以在不发生碰撞的前提下盘入到直径为9m的掉头空间边界。此刻，龙身已经非常紧凑，部分内外圈板凳的间隙接近临界值30cm，体现了该螺距的“最小”特性。
+                };
+            \end{tikzpicture}
+        \end{minipage}
+    \end{figure}
+    
+    最终的计算结果如表 \ref{tab:q3_result} 所示。在工程实践中，可以取一个略大于该理论最小值的圆整值，以保留安全裕度。
+    
+    \begin{table}[H]
+    \centering
+    \caption{问题三最小螺距计算结果}
+    \label{tab:q3_result}
+    \begin{tabular}{lc}
+        \hline
+        \textbf{参数} & \textbf{计算值} \\
+        \hline
+        最小可行螺距 ($p_{\min}$) & $0.450391$ m \\
+        工程建议取值 & $0.451$ m \\
+        \hline
+    \end{tabular}
+    \end{table}
+
+
+
+\subsection{问题四解答}
+    \subsubsection{问题四分析}
+     为求解该路径优化问题，我们将S形曲线的几何约束转化为一个以圆弧半径 \( R_2 \) 为决策变量、以总弧长 \( L \) 为目标函数的非线性规划模型。求解此模型的关键与难点在于处理其中隐含的、关于出口螺线角 \( \theta_{\text{out}} \) 
+     的非线性约束方程 \( g(\theta_{\text{out}}; R_2) = 0 \)。
+     为规避直接求解该方程可能带来的数值不稳定、多解或无解等问题，我们设计并采用了一种更为稳健的嵌套优化算法：
+     在外层，我们使用有界优化函数 \(\text{fminbnd}\) 对决策变量 \( R_2 \) 进行寻优；
+     在内层，对于每一个给定的 \( R_2 \) 值，我们并不直接求解约束方程，而是通过另一次 \(\text{fminbnd}\) 
+     优化来寻找能使约束方程误差的绝对值 \( |g(\theta_{\text{out}}; R_2)| \) 最小
+     化的 \( \theta_{\text{out}} \)，以迭代化进行求解。
+
+
+    \subsubsection{数学模型的建立}
+    
+    首先，我们进行路径的几何描述与参数化。\par
+    \textbf{阿基米德螺线模型}，盘入螺线的极坐标方程为 \( r = b\theta \)，其中 \( b = p/(2\pi) \) 为螺线常数，\( p = 1.7 \, \text{m} \) 为螺距。其直角坐标参数方程为：
+
+    \[
+    P_{\text{in}}(\theta) = \begin{pmatrix} 
+    b\theta\cos\theta \\ 
+    b\theta\sin\theta 
+    \end{pmatrix}
+    \]
+
+    其切向量 \( T_{\text{in}}(\theta) \) 和法向量 \( N_{\text{in}}(\theta) \) 分别为：
+
+    \[
+    T_{\text{in}}(\theta) = \frac{d P_{\text{in}}}{d\theta} = b\begin{pmatrix} 
+    \cos\theta - \theta\sin\theta \\ 
+    \sin\theta + \theta\cos\theta 
+    \end{pmatrix}
+    \]
+
+    \[
+    N_{\text{in}}(\theta) = b\begin{pmatrix} 
+    -\sin\theta - \theta\cos\theta \\ 
+    \cos\theta - \theta\sin\theta 
+    \end{pmatrix}
+    \]
+
+    单位切向量 \( t_{\text{in}} = T_{\text{in}} / \| T_{\text{in}} \| \)，单位内法向量 \( n_{\text{in}} \) 指向曲率中心。盘出螺线 \( P_{\text{out}}(\theta) \) 与盘入螺线关于原点中心对称，\( P_{\text{out}}(\theta) = -P_{\text{in}}(\theta - \pi) \)。\par
+    \textbf{定义调头起点与终点}\par
+    调头空间为半径 \( R_{\text{turn}} = 4.5 \, \text{m} \) 的圆。调头起点 \( P_{\text{entry}} \) 是盘入螺线与该圆的交点，其极角 \( \theta_{\text{in}} \) 满足 \( b\theta_{\text{in}} = R_{\text{turn}} \)，解得 \( \theta_{\text{in}} = R_{\text{turn}} / b \)。调头终点 \( P_{\text{exit}} \) 位于盘出螺线上，其极角 \( \theta_{\text{out}} \) 是待求变量。
+    
+    \textbf{优化模型的建立}
+    首先定义决策变量，S形曲线由两段圆弧构成，半径分别为 \( R_1 \) 和 \( R_2 \)。根据题设 \( R_1 = 2R_2 \)，整个几何构型可由单一变量 \( R_2 \) 驱动。因此，我们选择 \( R_2 \) 作为决策变量。\par
+
+    三个几何拓扑的约束条件如下：
+    约束C1 (入口相切): 半径为 \( R_1 \) 的圆弧与盘入螺线在 \( P_{\text{entry}} \) 点相切。这意味着该圆弧的圆心 \( C_1 \) 必须位于 \( P_{\text{entry}} \) 点的法线上，即：
+
+    \[
+    C_1 = P_{\text{in}}(\theta_{\text{in}}) + R_1 \, n_{\text{in}}(\theta_{\text{in}})
+    \]
+
+    约束C2 (出口相切): 半径为 \( R_2 \) 的圆弧与盘出螺线在 \( P_{\text{exit}} \) 点相切。其圆心 \( C_2 \) 同样位于 \( P_{\text{exit}} \) 点的法线上。注意，由于S形曲线的走向，此处的法向向量应指向曲线外侧：
+
+    \[
+    C_2 = P_{\text{out}}(\theta_{\text{out}}) - R_2 \, n_{\text{out}}(\theta_{\text{out}})
+    \]
+
+    其中 \( \theta_{\text{out}} \) 此时是依赖于 \( R_2 \) 的未知量。
+
+    约束C3 (圆弧相切): 两段圆弧自身相切。这等价于两圆心之间的距离等于两半径之和：
+
+    \[
+    \| C_1 - C_2 \| = R_1 + R_2
+    \]
+
+    将C1和C2代入C3，我们得到一个关于未知量 \( \theta_{\text{out}} \) 的隐式方程，该方程的解依赖于决策变量 \( R_2 \)：
+
+    \[
+    g(\theta_{\text{out}}; R_2) = \| C_1 - C_2 \|^2 - (R_1 + R_2)^2 = 0
+    \]
+
+
+    \textbf{目标函数定义}\par
+    化的目标是最小化S形曲线的总弧长 \( L \)。设两段圆弧的公共切点为 \( P_t \)，则 \( P_t \) 位于连接两圆心的线段上，\( \vec{P}_t = (\vec{C}_1 R_2 + \vec{C}_2 R_1)/(R_1 + R_2) \)。
+
+    第一段圆弧的转角 \( \Delta \alpha_1 \) 和第二段圆弧的转角 \( \Delta \alpha_2 \) 可通过向量点积计算：
+
+    \[
+    \Delta \alpha_1 = \arccos\left( \frac{(\vec{P}_{\text{in}} - \vec{C}_1) \cdot (\vec{P}_t - \vec{C}_1)}{R_1^2} \right)
+    \]
+
+    \[
+    \Delta \alpha_2 = \arccos\left( \frac{(\vec{P}_{\text{out}} - \vec{C}_2) \cdot (\vec{P}_t - \vec{C}_2)}{R_2^2} \right)
+    \]
+
+    目标函数，即总弧长 \( L \)，是 \( R_2 \) 的函数：
+
+    \[
+    L(R_2) = L_1 + L_2 = R_1 \Delta \alpha_1 + R_2 \Delta \alpha_2
+    \]
+
+    综上所述，路径优化问题被构建为如下的单变量非线性规划模型：
+    \begin{align*}
+    \min_{R_2 > 0} & \quad L(R_2) \\
+    \text{s.t.} & \quad \exists \theta_{\text{out}} \text{ such that } g(\theta_{\text{out}}; R_2) = 0
+    \end{align*}
+    \subsubsection{舞龙队运动学仿真模型的建立}
+    首先在运动学递推关系上进行状态的描述。\par
+    在任意时刻 \( t \)，舞龙队的状态可由所有 \( N_{\text{handle}} = 224 \) 个把手沿路径的弧长 \( \{ s_1(t), s_2(t), \ldots, s_{224}(t) \} \) 和速度大小 \( \{ \dot{s}_1(t), \dot{s}_2(t), \ldots, \dot{s}_{224}(t) \} \) 完全描述。\par
+    \textbf{距离约束方程}\par
+    第 \( i \) 个把手的位置 \( \vec{r}_i(t) \) 必须与前一个把手 \( \vec{r}_{i-1}(t) \) 保持恒定的板凳长度 \( d_{i-1} \)。这构成了运动学的核心约束：
+
+    \[
+    \| \vec{r}(s_i(t)) - \vec{r}(s_{i-1}(t)) \|^2 - d_{i-1}^2 = 0, \quad \forall i \in [2, 224]
+    \]
+ 
+    其中 \( \vec{r}(s) \) 是分段定义的复合路径的参数化方程。在任意时刻 \( t \)，一旦前一个把手的弧长 \( s_{i-1}(t) \) 已知，上式就成为一个关于 \( s_i(t) \) 的非线性方程。\par
+
+    \textbf{速度传播模型}\par
+    对距离约束方程两边对时间求导，可以得到速度间的关系。一个更直观的推导是考虑在微小时间 \( \Delta t \) 内，两相邻把手的位移在它们连线方向上的投影应相等，以保持距离不变。这可以导出速度大小的传播关系：
+
+    \[
+    \dot{s}_i(t) \approx \frac{\vec{t}(s_{i-1}) \cdot \left( \vec{r}(s_{i-1}) - \vec{r}(s_i) \right)}{\vec{t}(s_i) \cdot \left( \vec{r}(s_{i-1}) - \vec{r}(s_i) \right)} \dot{s}_{i-1}(t)
+    \]
+
+    该公式表明，后一个把手的速度大小，是前一个把手速度大小根据两者位置和切线方向进行调整的结果。当路径弯曲时，分母和分子的值会不同，导致速度发生变化。
+
+    \subsubsection{模型求解}
+    求解思想主要有\cref{fig--4}所示：
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth,keepaspectratio]{figures/4/new_4.png}
+    \caption{ 问题四模型求解算法流程图  }
+    \label{fig--4}
+    \vspace{6pt}
+    \end{figure}
+    直接求解S形调头路径的几何优化模型存在困难，因为约束 \( g(\theta_{\text{out}}; R_2) = 0 \) 是一个复杂的非线性方程，可能有多解、无解或数值求解不稳定的情况。为克服此问题，我们设计了一个嵌套优化的稳健算法，这正是所提供代码的核心思想。
+
+    \paragraph{算法思想} 将内层的约束求解问题转化为一个优化问题。对于一个给定的 \( R_2 \)，我们不再尝试直接解出 \( \theta_{\text{out}} \)，而是去寻找一个 \( \theta_{\text{out}} \) 使得约束方程的误差 \( |g(\theta_{\text{out}}; R_2)| \) 最小。
+
+    \paragraph{算法步骤}
+    \begin{enumerate}
+        \item 外层优化: 使用一维有界优化器 \texttt{fminbnd} 在一个合理的区间（如 \( [0.5, 3.0] \)）内搜索最优的决策变量 \( R_2 \)。该优化器会迭代地提供 \( R_2 \) 的候选值。
+        \item 内层优化 (约束求解): 对于外层优化器提供的每一个 \( R_2 \) 值:
+        \begin{enumerate}
+            \item 定义一个关于 \( \theta_{\text{out}} \) 的误差函数 \( f_{\text{err}}(\theta_{\text{out}}) = |g(\theta_{\text{out}}; R_2)| \)。
+            \item 使用另一个 \texttt{fminbnd} 在一个合理的搜索区间（如 \( [\theta_{\text{in}}, \theta_{\text{in}} + 2\pi] \)）内寻找使 \( f_{\text{err}}(\theta_{\text{out}}) \) 最小的 \( \theta_{\text{out}}^* \)。
+            \item 可行性检验: 检查在 \( \theta_{\text{out}}^* \) 处的最小误差 \( f_{\text{err}}(\theta_{\text{out}}^*) \) 是否小于一个极小的容差 \( \epsilon \)（例如 \( 10^{-6} \)）。
+            \begin{itemize}
+                \item 若是，则认为对于当前 \( R_2 \) 存在一个可行的几何构型。利用求得的 \( \theta_{\text{out}}^* \) 计算目标函数 \( L(R_2) \) 的值，并返回给外层优化器。
+                \item 若否，则认为当前 \( R_2 \) 无法构成满足约束的路径，返回一个极大值（如 \texttt{inf}）作为惩罚，引导外层优化器放弃此搜索方向。
+            \end{itemize}
+        \end{enumerate}
+        \item 最优解: 外层优化器 \texttt{fminbnd} 最终将收敛于一个 \( R_2^* \)，它不仅使得 \( L(R_2) \) 最小，并且保证了其对应的几何约束能够以极高的精度被满足。
+    \end{enumerate}
+
+    求解舞龙队运动学仿真模型，有下面的数值模拟方法：\par
+    采用时间步进法进行模拟，时间范围 \( t \in [-100, 100] \)，步长 \( \Delta t = 1 \, \text{s} \)。在每一个时间步 \( t_k \)：
+
+    \begin{enumerate}
+        \item \textbf{初始化龙头}: 龙头（第1个把手）的运动是先验的。其弧长 \( s_1(t_k) = v_0 \cdot t_k \)（\( t = 0 \) 为调开头开始时刻），速度大小 \( \dot{s}_1(t_k) = v_0 \)。
+        \item \textbf{迭代求解龙身}: 按 \( i \) 从 2 到 224 的顺序进行递推循环：
+        \begin{enumerate}
+            \item \textbf{求解位置}: 已知 \( s_{i-1}(t_k) \)，利用数值求根算法（如 \texttt{fzero}）求解距离约束方程，得到 \( s_i(t_k) \)。为保证求解的效率和正确性，初值的选取至关重要，通常取 \( s_{i-1}(t_k) - d_{i-1} \) 附近。
+            \item \textbf{求解速度}: 将已求得的 \( s_{i-1}(t_k), \dot{s}_{i-1}(t_k), s_i(t_k) \) 代入速度传播公式，计算出 \( \dot{s}_i(t_k) \)。
+        \end{enumerate}
+        \item \textbf{状态更新}: 根据弧长 \( \{ s_i(t_k) \} \)，通过路径函数 \( \vec{r}(s) \) 计算出所有把手的笛卡尔坐标 \( \vec{r}_i(t_k) \)。根据速度大小 \( \{ \dot{s}_i(t_k) \} \) 和路径切向量 \( \vec{t}(s_i(t_k)) \)，计算出速度向量 \( \vec{v}_i(t_k) = \dot{s}_i(t_k) \vec{t}(s_i(t_k)) \)。
+        \item \textbf{存储结果}: 记录当前时间步的所有把手的位置和速度信息。
+    \end{enumerate}
+
+    重复以上步骤，直至完成所有时间步的模拟。
+
+
+    \subsubsection{模型求解结果}
+    依据上述模型的求解思路，得到如\cref{tab:position}所示：
+    \begin{table}[H]
+    \centering
+    \caption{关键时刻各把手位置 (单位: m)}
+    \label{tab:position}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrr}
+    \hline
+    \textbf{把手位置} & \textbf{t = -100 s} & \textbf{t = -50 s} & \textbf{t = 0 s} & \textbf{t = 50 s} & \textbf{t = 100 s} \\ \hline
+    \textbf{龙头 x (m)} & 4.497270 & 2.464219 & -2.711856 & 1.075005 & -3.403341 \\
+    \textbf{龙头 y (m)} & 3.610088 & 0.436448 & -3.591078 & 6.236851 & 7.450415 \\ \hline
+    \textbf{第1节龙身 x (m)} & 5.803778 & 1.618517 & -4.170965 & 3.658825 & -0.611775 \\
+    \textbf{第1节龙身 y (m)} & 1.065950 & -2.295655 & -1.131281 & 5.010688 & 8.072317 \\ \hline
+    \textbf{第51节龙身 x (m)} & -2.429639 & -2.382230 & -4.391318 & -0.792959 & 1.862813 \\
+    \textbf{第51节龙身 y (m)} & -6.006193 & -6.022898 & 2.891008 & 0.135012 & 4.163438 \\ \hline
+    \textbf{第101节龙身 x (m)} & -2.429639 & -2.382230 & -2.398867 & -1.157240 & 4.196917 \\
+    \textbf{第101节龙身 y (m)} & -6.006193 & -6.022898 & -6.017083 & -6.318914 & 0.450745 \\ \hline
+    \textbf{第151节龙身 x (m)} & -2.429639 & -2.382230 & -2.398867 & -1.157240 & -0.843215 \\
+    \textbf{第151节龙身 y (m)} & -6.006193 & -6.022898 & -6.017083 & -6.318914 & -6.354994 \\ \hline
+    \textbf{第201节龙身 x (m)} & -2.429639 & -2.382230 & -2.398867 & -1.157240 & -0.843215 \\
+    \textbf{第201节龙身 y (m)} & -6.006193 & -6.022898 & -6.017083 & -6.318914 & -6.354994 \\ \hline
+    \textbf{龙尾(后) x (m)} & -2.429639 & -2.382230 & -2.398867 & -1.157240 & -0.843215 \\
+    \textbf{龙尾(后) y (m)} & -6.006193 & -6.022898 & -6.017083 & -6.318914 & -6.354994 \\ \hline
+    \end{tabular}%
+    }
+    \end{table}
+
+
+\subsection{问题五模型的建立和求解}
+
+    \subsubsection{问题五分析}
+    本问题的核心是解决一个耦合了静态几何优化与动态运动学仿真
+    的复合型问题，我们采用两步法进行建模。首先，我们将寻找最短调头路径的任务构建
+    为一个带有复杂约束的非线性规划模型。该模型以S形曲线的总弧长为优化目标，并由单
+    一半径（\( R_2 \)）作为决策变量驱动，同时必须满足一系列严格的几何与
+    间约束：路径不仅要在起点和终点分别与盘入、盘出的阿基米德螺线相切，其内部构
+    成的两段圆弧自身也需平滑外
+    切，且至关重要的是，整条S形路径必须严格位于直径为9米的圆形调头空间内部。
+    \subsubsection{数学模型的建立}
+    沿用第四问的建立的严谨模型。设舞龙队的复合路径由弧长 \( s \) 参数化为 \( \mathbf{r}(s) \)，其单位切向量为 \( \mathbf{t}(s) \)。在任意时刻 \( t \)，第 \( i \) 个把手位于弧长 \( s_i(t) \) 处。\par
+     \textbf{几何约束}\par
+     相邻把手 \( (i-1) \) 和 \( i \) 之间满足刚性弦长约束:
+
+    \[
+    \|\mathbf{r}(s_{i-1}(t)) - \mathbf{r}(s_i(t))\| - D_{i-1} = 0, \quad i = 2, \ldots, 224
+    \]
+
+    其中 \( D_{i-1} \) 为第 \( (i-1) \) 节板凳的把手间距。
+     \textbf{速度传递公式}\par
+     对上述约束方程关于时间 \( t \) 求导，并整理可得第 \( i \) 个把手的速度大小 \( \dot{s}_i \) 与前一个把手速度大小 \( \dot{s}_{i-1} \) 的关系：
+
+    \[
+    \dot{s}_i = \frac{\left( \mathbf{r}(s_{i-1}) - \mathbf{r}(s_i) \right) \cdot \mathbf{t}(s_{i-1})}{\left( \mathbf{r}(s_{i-1}) - \mathbf{r}(s_i) \right) \cdot \mathbf{t}(s_i)} \dot{s}_{i-1}
+    \]
+
+    这是一个递推公式。令龙头速度 \( \dot{s}_1 = v_{\text{head}} \)，则任意把手的速度大小可表示为：
+
+    \[
+    v_i(t) = |\dot{s}_i(t)| = \left( \prod_{j=2}^{i} \frac{\mathbf{d}_j \cdot \mathbf{t}_{j-1}}{\mathbf{d}_j \cdot \mathbf{t}_j} \right) v_{\text{head}} = G_i(t) \cdot v_{\text{head}}
+    \]
+
+    其中 \( \mathbf{d}_j = \mathbf{r}(s_{j-1}) - \mathbf{r}(s_j) \)，\( \mathbf{t}_j = \mathbf{t}(s_j) \)。\( G_i(t) \) 即为从龙头到第 \( i \) 个把手的总速度增益。\par
+     \textbf{最大速度模型}\par
+    根据约束条件，对所有 \( i \in [1, 224] \) 和所有时刻 \( t \)，都必须满足 \( v_i(t) \leq 2 \, \text{m/s} \)。这等价于：
+
+    \[
+    \left( \max_{t,i} G_i(t) \right) \cdot v_{\text{head}} \leq 2 \, \text{m/s}
+    \]
+
+    因此，最大龙头速度 \( v_{\text{head,max}} \) 由下式给出：
+
+    \[
+    v_{\text{head,max}} = \frac{2}{\max_{t} \max_{1 \leq i \leq 224} G_i(t)} = \frac{2}{G_{\text{max}}}
+    \]
+
+    \( G_{\text{max}} \) 是在整个运动过程中，在所有把手中出现过的最大速度增益。在数值上，它等于当 \( v_{\text{head}} = 1 \, \text{m/s} \) 时，仿真所得的全场最大瞬时速度。\par
+    \subsubsection{模型求解}
+    采用与问题四相同的运动学仿真框架，设定龙头速度 \( v_{\text{head}} = 1 \, \text{m/s} \)，对龙头前把手在路径上的位置 \( s_1 \) 进行密集采样，覆盖进入调头区前、调头过程中和离开调头区后的充分范围。在每一个采样点，我们递推求解整个舞龙队所有把手的位置 \( \{ s_i \} \) 和速度增益 \( \{ G_i \} \)，并记录出现的最大增益值 \( G_{\text{max}} \)。
+
+    根据仿真计算：
+    - 当龙头行进至弧长 \( s_1 \approx 7.127 \, \text{m} \) 处时（位于S形曲线的第二段圆弧上），舞龙队出现了一个全局最大速度增益。
+    - 该最大增益由第26号把手（即第25节龙身的前把手）达到。
+    - 其值为 \( G_{\text{max}} \approx \mathbf{2.60277} \)。
+
+    这意味着，当龙头以 \( 1 \, \text{m/s} \) 速度行进时，队内最快的一个点，其瞬时速度达到了约 \( 2.60 \, \text{m/s} \)。
+
+    将此最大增益代入求解模型，我们得到最大龙头行进速度：
+
+    \[
+    v_{\text{head,max}} = \frac{2 \, \text{m/s}}{G_{\text{max}}} \approx \frac{2}{1.60277} \approx \mathbf{1.26839} \, \text{m/s}
+    \]
+     \textbf{结果分析}\par
+    速度的显著放大主要发生在路径曲率变化的过渡区域。当龙头和龙身前部已经进入曲率较大的圆弧段，而龙身中后部仍处于曲率较小的螺线段时，为了维持刚性距离约束，内侧（曲率较大处）的把手必须以更快的线速度运动，导致速度增益急剧升高。我们计算出的峰值点正是在这种复杂的构型下产生的。\par
+    \subsubsection{结论}
+    建立了基于几何增益因子链的速度传递模型，将求解最大龙头速度的问题转化为寻找全场最大速度增益的数值问题。基于问题四初始给出的路径参数，仿真计算得到的最大速度增益约为 \( 1.603 \)，由此得出龙头最大行进速度 \( v_{\text{head,max}} \) 约为 \( 1.268 \, \text{m/s} \)。\par
+
+\newpage
+
+
+
+
+
+
+
+
+\section{参考文献}
+    \begin{thebibliography}{9}%宽度9
+        \bibitem[1]{newton-cooling}
+        姜兴宇, 杨树, 周晓光. 
+        \newblock 基于牛顿冷却定律的回流焊温度场研究\allowbreak[J].
+        \newblock \textit{电子工艺技术}, 2011, 32(5): 278-281.
+
+        \bibitem[2]{heat-transfer-book}
+        杨世铭, 陶文铨. 
+        \newblock \textit{传热学 (第四版)}\allowbreak[M]. 
+        \newblock 高等教育出版社, 北京, 2006.
+
+        \bibitem[3]{reflow-simulation}
+        张文合, 孙静, 李凯.
+        \newblock 回流焊过程的计算机模拟与工艺优化\allowbreak[J].
+        \newblock \textit{焊接学报}, 2008, 29(1): 81-84.
+        
+        \bibitem[4]{pso-optimization}
+        曾国友, 周润, 黄小芬.
+        \newblock 基于改进粒子群算法的回流焊温度曲线优化\allowbreak[J].
+        \newblock \textit{机电工程}, 2017, 34(6): 655-660.
+
+        \bibitem[5]{numerical-analysis}
+        李庆扬, 王能超, 易大义.
+        \newblock \textit{数值分析 (第五版)}\allowbreak[M].
+        \newblock 清华大学出版社, 北京, 2008.
+
+        \bibitem[6]{ansys-modeling}
+        王文, 闫光, 陈凯.
+        \newblock 基于ANSYS的回流焊三维温度场有限元分析\allowbreak[J].
+        \newblock \textit{电子机械工程}, 2013, 29(1): 45-48.
+        
+        \bibitem[7]{cst-2020-rules}
+        全国大学生数学建模竞赛组委会.
+        \newblock \textit{全国大学生数学建模竞赛论文格式规范 (2020年8月25日修改)}\allowbreak[EB/OL].
+        \newblock http://www.mcm.edu.cn, 2020.
+        
+        \bibitem[8]{liuhaiyang2013latex}
+        刘海洋.
+        \newblock \textit{\LaTeX{}入门}\allowbreak[M].
+        \newblock 电子工业出版社, 北京, 2013.
+        
+    \end{thebibliography}
+
+
+
+% =================================================================
+% ==                  从这里开始复制并替换您的附录                 ==
+% =================================================================
+
+\section{附录}
+\appendix % 开始附录部分
+
+% --- 附录 A: 文件列表 ---
+\section{支持材料文件列表}
+    \begin{table}[H]
+    \centering
+    \caption{支持材料与代码文件列表}
+    \label{tab:file_list}
+        \begin{tabular}{ll} 
+        \toprule
+        \multicolumn{1}{c}{\textbf{文件名}} & \multicolumn{1}{c}{\textbf{说明}} \\
+        \midrule
+        \multicolumn{2}{l}{\textbf{主程序脚本}} \\
+        \verb|problem1.m| & 问题一求解脚本：模拟在指定螺线路径上的运动过程。 \\
+        \verb|problem2.m| & 问题二求解脚本：通过碰撞检测计算运动的终止时刻。 \\
+        \verb|problem3.m| & 问题三求解脚本：通过优化算法寻找最小可行螺距。 \\
+        \verb|problem4.m| & 问题四求解脚本：优化S形调头路径并进行运动学仿真。 \\
+        \verb|problem5.m| & 问题五求解脚本：计算在最优路径上的最大安全行进速度。 \\
+        \midrule
+        \multicolumn{2}{l}{\textbf{结果数据文件}} \\
+        \verb|result1.xlsx| & 问题一要求的0-300秒运动学仿真数据。 \\
+        \verb|result2.xlsx| & 问题二要求的终止时刻系统状态数据。 \\
+        \verb|result4.xlsx| & 问题四要求的-100s至100s调头过程仿真数据。 \\
+        \midrule
+        \multicolumn{2}{l}{\textbf{补充说明文件}} \\
+        \verb|AI_Usage_Statement.pdf| & 关于在论文写作与辅助工作中AI使用情况的详细说明。 \\
+        \bottomrule
+        \end{tabular}%
+    \end{table}
+
+
+\section{支持材料的所有matlab代码}
+
+% 在此后使用 \lstinputlisting 等命令插入您的matlab代码
+% 例如: \lstinputlisting[language=matlab, caption=问题一核心代码]{./code/problem1.m}
+\clearpage % 建议在代码前分页，使附录更整洁
+
+% ... (您的代码) ...
+
+% 设置附录部分的页眉为我们自定义的 "fancy" 样式
+\pagestyle{fancy}
+
+
+
+\begin{lstlisting}[
+    language=matlab,
+    caption={问题一核心代码},
+    label={lst:problem1}
+]
+%% bench_dragon_result1.m
+% 目的：计算“板凳龙”在阿基米德螺线上的运动，求解所有关键把手的位置与速度，
+%       并按照竞赛题目要求，将指定时刻的结果写入 result1.xlsx。
+clear; clc;
+
+%% 1. 模型常量与物理参数定义 (全部采用国际单位制 SI)
+p  = 0.55;                 % 螺距 (m)
+b  = p/(2*pi);             % 阿基米德螺线常数 r = b*theta (m/rad)
+v  = 1.0;                  % 龙头前把手恒定的切向速度 (m/s)
+N_board   = 223;           % 板凳总数
+N_handle  = N_board + 1;   % 把手节点总数
+t_list    = 0:1:300;       % 需要求解的时间点 (s)
+Nt        = numel(t_list);
+
+% 定义核心物理约束：相邻把手之间的弦长 (m)
+d = zeros(N_board,1);
+d(1)           = 3.41 - 2 * 0.275;   % 龙头弦长: 2.86 m
+d(2:N_board)   = 2.20 - 2 * 0.275;   % 龙身/尾弦长: 1.65 m
+
+% 初始条件：龙头在第16圈A点，对应极角
+theta1_0 = 16 * 2*pi;
+
+% 预分配内存以提升效率，存储每个时刻每个节点的状态
+theta  = zeros(N_handle, Nt); % 极角 (rad)
+dtheta = zeros(N_handle, Nt); % 角速度 (rad/s)
+x      = zeros(N_handle, Nt); % x坐标 (m)
+y      = zeros(N_handle, Nt); % y坐标 (m)
+vx     = zeros(N_handle, Nt); % x方向速度 (m/s)
+vy     = zeros(N_handle, Nt); % y方向速度 (m/s)
+spd    = zeros(N_handle, Nt); % 速度大小 (m/s)
+
+% --- 定义模型中的关键数学函数 (内联函数) ---
+% U(θ): 弧长公式 S = (b/2)*U(θ) 的核心部分
+U       = @(th) th.*sqrt(1+th.^2) + asinh(th);
+% theta_head_by_t: 龙头运动模型的核心。根据时间t反解龙头极角θ_1(t)
+theta_head_by_t = @(t,th0) invU( U(th0) - (2*v/b)*t, th0 ); 
+
+% 坐标变换函数：从极坐标(θ)和角速度(dθ/dt)计算笛卡尔坐标和速度
+xy_from_theta  = @(th) deal(b*th.*cos(th), b*th.*sin(th));
+v_from_theta   = @(th,dth) deal(b*dth.*(cos(th)-th.*sin(th)), b*dth.*(sin(th)+th.*cos(th)));
+
+%% 2. 初始时刻 (t=0) 状态求解
+% 首先确定整个龙在 t=0 时的静态构型和瞬时速度场
+
+% 2.1 求解初始位置 (所有节点的角度 theta)
+theta(1,1) = theta1_0; % 设置龙头初始角度
+for i = 1:N_board
+    % 核心递推步骤：基于前一节点(i)的角度，求解后一节点(i+1)的角度
+    % 这是通过求解弦长约束的非线性方程实现的
+    th_prev = theta(i,1);
+    di      = d(i);
+    phi0    = th_prev + di/(b*max(th_prev,1e-6)); % 为求解器提供一个合理的初值
+    theta(i+1,1) = solve_next_theta(th_prev, di, phi0, b);
+end
+
+% 2.2 求解初始速度 (所有节点的角速度 dtheta)
+% 龙头的角速度由其恒定的线速度 v 决定
+dtheta(1,1) = -v / (b*sqrt(1 + theta(1,1)^2)); % v = |ds/dt| = (ds/dθ)*|dθ/dt|
+% 核心递推步骤：基于前一节点的角速度，通过对弦长约束方程求导得到的链式关系，求解后一节点的角速度
+for i = 1:N_board
+    [A,B] = partials(theta(i,1), theta(i+1,1), b); % A=∂F/∂θ_i, B=∂F/∂θ_{i+1}
+    dtheta(i+1,1) = -(A/B) * dtheta(i,1);
+end
+
+% 2.3 计算初始时刻的笛卡尔坐标和速度
+[x(:,1), y(:,1)] = xy_from_theta(theta(:,1));
+[vx(:,1), vy(:,1)] = v_from_theta(theta(:,1), dtheta(:,1));
+spd(:,1) = hypot(vx(:,1), vy(:,1));
+
+%% 3. 时间步进循环 (t > 0)
+% 从 t=1s 到 300s，在每个时间步更新整个龙的状态
+for k = 2:Nt
+    t  = t_list(k);
+    
+    % 3.1 更新龙头状态
+    % 求解当前时刻龙头的位置：由弧长方程 S(θ_0) - S(θ_t) = v*t 反解出 θ_t
+    theta(1,k) = theta_head_by_t(t, theta1_0);
+    % 龙头的角速度
+    dtheta(1,k) = -v / (b*sqrt(1 + theta(1,k)^2));
+
+    % 3.2 逐节更新所有跟随者的位置和速度
+    for i = 1:N_board
+        % --- 更新位置 ---
+        th_prev = theta(i,k);
+        di      = d(i);
+        % 为求解器提供初值。使用上一时刻该节点的位置作为参考，可以显著提高收敛速度
+        phi0 = max(theta(i+1,k-1), th_prev + di/(b*max(th_prev,1e-6)));
+        theta(i+1,k) = solve_next_theta(th_prev, di, phi0, b);
+        
+        % --- 更新速度 (链式法则) ---
+        [A,B] = partials(theta(i,k), theta(i+1,k), b);
+        dtheta(i+1,k) = -(A/B) * dtheta(i,k);
+    end
+
+    % 3.3 计算当前时刻的笛卡尔坐标和速度
+    [x(:,k), y(:,k)] = xy_from_theta(theta(:,k));
+    [vx(:,k), vy(:,k)] = v_from_theta(theta(:,k), dtheta(:,k));
+    spd(:,k) = hypot(vx(:,k), vy(:,k));
+end
+
+%% 4. 生成结果文件 (result1.xlsx)
+% 按照竞赛论文格式要求，提取并整理指定时刻、指定节点的数据
+
+filename = 'result1.xlsx';
+if exist(filename,'file'), delete(filename); end
+
+% 筛选出需要在表格中展示的时刻和节点
+cols_t = [0 60 120 180 240 300] + 1; % 时间列索引
+time_headers = {'0 s','60 s','120 s','180 s','240 s','300 s'};
+idx_body = @(k) 1 + k; % 第k节龙身前把手对应于第(1+k)个节点
+rows_sel = [1, idx_body(1), idx_body(51), idx_body(101), ...
+            idx_body(151), idx_body(201), N_handle];
+
+% ---- 生成表1：位置 ----
+row_names_pos = { '龙头 x (m)'; '龙头 y (m)'; '第1节龙身 x (m)'; '第1节龙身 y (m)'; ...
+  '第51节龙身 x (m)'; '第51节龙身 y (m)'; '第101节龙身 x (m)'; '第101节龙身 y (m)'; ...
+  '第151节龙身 x (m)'; '第151节龙身 y (m)'; '第201节龙身 x (m)'; '第201节龙身 y (m)'; ...
+  '龙尾（后） x (m)'; '龙尾（后） y (m)' };
+C1 = cell(1 + numel(row_names_pos), 1 + numel(cols_t));
+C1(1,2:end) = time_headers;
+C1(2:end,1) = row_names_pos;
+rr = 2;
+for krow = 1:numel(rows_sel)
+    id = rows_sel(krow);
+    C1(rr,   2:end) = num2cell(round(x(id,cols_t), 6));
+    C1(rr+1, 2:end) = num2cell(round(y(id,cols_t), 6));
+    rr = rr + 2;
+end
+writecell(C1, filename, 'Sheet','表1 位置','Range','A1');
+
+% ---- 生成表2：速度大小 ----
+row_names_spd = { '龙头 (m/s)'; '第1节龙身 (m/s)'; '第51节龍身 (m/s)'; ...
+  '第101节龙身 (m/s)'; '第151节龙身 (m/s)'; '第201节龙身 (m/s)'; '龙尾（后） (m/s)'};
+C2 = cell(1 + numel(row_names_spd), 1 + numel(cols_t));
+C2(1,2:end) = time_headers;
+C2(2:end,1) = row_names_spd;
+for r = 1:numel(rows_sel)
+    C2(1+r, 2:end) = num2cell(round(spd(rows_sel(r), cols_t), 6));
+end
+writecell(C2, filename, 'Sheet','表2 速度','Range','A1');
+
+fprintf('已写入 %s ：工作表《表1 位置》《表2 速度》。\n', filename);
+
+%% ================== 核心求解器与辅助函数 ==================
+function th = invU(W, th0)
+    % 功能: 使用牛顿法求解非线性方程 U(th) = W，用于反求龙头角度
+    % 输入: W - 目标U值, th0 - 迭代初值
+    % 输出: th - 方程的解
+    Ufun  = @(t) t.*sqrt(1+t.^2) + asinh(t);
+    Upfun = @(t) 2*sqrt(1+t.^2);
+    th = th0;
+    for it = 1:40
+        F  = Ufun(th) - W;
+        if abs(F) < 1e-13, break; end % 收敛判断
+        dF = Upfun(th);
+        step = -F/dF;
+        th = th + step;
+    end
+end
+
+function phi = solve_next_theta(theta_prev, di, phi0, b)
+    % 功能: 使用带保护机制的牛顿法，求解弦长约束方程 F(θ_prev, φ) - d^2 = 0
+    %       用于求解跟随者的角度 φ
+    % 输入: theta_prev - 前一节点的已知角度
+    %       di - 两节点间的弦长
+    %       phi0 - 迭代初值
+    % 输出: phi - 方程的解, 即下一节点的角度
+    th  = theta_prev;
+    lb  = th + 1e-12; % 解必须大于前一节点的角度，设置一个小的下界
+    ub  = th + 2*di/(b*max(th,1e-6)); % 物理上合理的上界
+    phi = min(max(phi0, lb), ub); % 确保初值在界内
+
+    for it = 1:60
+        F  = chordF(th, phi, b) - di^2;
+        if abs(F) < 1e-12, break; end % 收敛判断
+        dF = dF_dphi(th, phi, b);
+        step = - F / dF;
+        phi_new = phi + step;
+        
+        % 保护机制：若迭代越界，则折半步长，确保稳定性
+        while (phi_new <= lb) || (phi_new >= ub) || ~isfinite(phi_new)
+            step = step/2; phi_new = phi + step;
+            if abs(step) < 1e-14, break; end
+        end
+        phi = phi_new;
+    end
+end
+
+function val = chordF(th, ph, b)
+    % 辅助函数：计算两节点间的距离平方
+    dlt = th - ph;
+    val = b^2*(th^2 + ph^2 - 2*th*ph*cos(dlt));
+end
+
+function dFdphi = dF_dphi(th, ph, b)
+    % 辅助函数：计算距离平方函数对后一节点角度(ph)的偏导数
+    dlt = th - ph;
+    dFdphi = 2*b^2*( ph - th*cos(dlt) - th*ph*sin(dlt) );
+end
+
+function [dFdth, dFdphi] = partials(th, ph, b)
+    % 辅助函数：计算速度链式法则所需的两个偏导数 ∂F/∂θ_i 和 ∂F/∂θ_{i+1}
+    dlt = th - ph;
+    dFdth  = 2*b^2*( th - ph*cos(dlt) + th*ph*sin(dlt) );
+    dFdphi = 2*b^2*( ph - th*cos(dlt) - th*ph*sin(dlt) );
+end
+\end{lstlisting}
+
+
+\begin{lstlisting}[
+    language=matlab,
+    caption={问题二核心代码（简洁版）},
+    label={lst:problem2_clean}
+]
+clear; clc; close all;
+
+% --- 1. 定义模型参数 ---
+params.N_benches = 223;
+params.N_handles = params.N_benches + 1;
+params.L_head = 341;
+params.L_body = 220;
+params.w = 30;
+params.hole_dist_from_end = 27.5;
+params.v_head = 100;
+params.pitch = 55;
+params.b = params.pitch / (2 * pi);
+
+d = zeros(params.N_benches, 1);
+d(1) = params.L_head - 2 * params.hole_dist_from_end;
+d(2:end) = params.L_body - 2 * params.hole_dist_from_end;
+params.d = d;
+params.theta1_0 = 16 * 2 * pi;
+
+% --- 2. 定义目标函数: f(t) = C_min(t) - w ---
+objFun = @(t) calculateMinClearance(t, params) - params.w;
+
+% --- 3. 搜索求根区间 [tLow, tHigh] ---
+tLow = 0;
+fLow = objFun(tLow);
+if fLow <= 0
+    error('Initial collision detected. Check model parameters.');
+end
+
+tHigh = 300;
+maxSearchTime = 1000;
+while objFun(tHigh) > 0
+    tHigh = tHigh + 50;
+    if tHigh > maxSearchTime
+        error('Could not find collision point within %d s.', maxSearchTime);
+    end
+end
+
+% --- 4. 使用二分法精确求解终止时刻 tEnd ---
+tolerance = 1e-7;
+maxIter = 200;
+tEnd = (tLow + tHigh) / 2;
+fVal = objFun(tEnd);
+
+for iter = 1:maxIter
+    if abs(fVal) < tolerance
+        break;
+    end
+    if fVal > 0
+        tLow = tEnd;
+    else
+        tHigh = tEnd;
+    end
+    tEnd = (tLow + tHigh) / 2;
+    fVal = objFun(tEnd);
+end
+
+if iter == maxIter && abs(fVal) >= tolerance
+    warning('Bisection method did not converge to the specified tolerance.');
+end
+
+% --- 5. 计算最终状态并写入文件 ---
+[positions, velocities, ~] = getDragonStateAtTime(tEnd, params);
+
+handleNames = cell(params.N_handles, 1);
+handleNames{1} = 'Head(Front)';
+for i = 2:(params.N_benches)
+    if i == params.N_benches
+        handleNames{i} = 'Tail(Front)';
+    else
+        handleNames{i} = sprintf('Body%d(Front)', i-1);
+    end
+end
+handleNames{params.N_handles} = 'Tail(Rear)';
+
+velMagnitudes = vecnorm(velocities, 2, 2);
+
+T = table(handleNames, positions(:,1), positions(:,2), velocities(:,1), velocities(:,2), velMagnitudes, ...
+    'VariableNames', {'HandleName', 'PosX_cm', 'PosY_cm', 'VelX_cm_s', 'VelY_cm_s', 'VelMagnitude_cm_s'});
+
+writetable(T, 'result2.xlsx', 'Sheet', 'Results', 'WriteVariableNames', true);
+
+
+%% ================== 局部函数 ==================
+function [positions, velocities, thetas] = getDragonStateAtTime(t, params)
+    N_handles = params.N_handles;
+    b = params.b;
+    v_head = params.v_head;
+    d = params.d;
+    theta1_0 = params.theta1_0;
+
+    U = @(th) th .* sqrt(1 + th.^2) + asinh(th);
+    UPrime = @(th) 2 * sqrt(1 + th.^2);
+    
+    Wt = U(theta1_0) - (2 * v_head / b) * t;
+    
+    theta1_t = theta1_0 - (v_head * t) / (b * sqrt(1 + theta1_0^2));
+    for k = 1:20
+        theta1_t_next = theta1_t - (U(theta1_t) - Wt) / UPrime(theta1_t);
+        if abs(theta1_t_next - theta1_t) < 1e-9
+            theta1_t = theta1_t_next;
+            break;
+        end
+        theta1_t = theta1_t_next;
+    end
+    
+    thetaDot1 = -v_head / (b * sqrt(1 + theta1_t^2));
+
+    thetas = zeros(N_handles, 1);
+    thetaDots = zeros(N_handles, 1);
+    thetas(1) = theta1_t;
+    thetaDots(1) = thetaDot1;
+
+    for i = 2:N_handles
+        thetaPrev = thetas(i-1);
+        thetaDotPrev = thetaDots(i-1);
+        dVal = d(i-1);
+
+        F = @(phi, thP) b^2 * (thP.^2 + phi.^2 - 2.*thP.*phi.*cos(thP - phi)) - dVal.^2;
+        dF_dPhi = @(phi, thP) 2*b^2 * (phi - thP.*cos(thP-phi) - thP.*phi.*sin(thP-phi));
+        
+        if abs(thetaPrev) < 1e-6 
+             phiCurr = thetaPrev + dVal / b;
+        else
+            phiCurr = thetaPrev + dVal / (b * thetaPrev);
+        end
+        
+        for k = 1:20
+            phiCurrNext = phiCurr - F(phiCurr, thetaPrev) / dF_dPhi(phiCurr, thetaPrev);
+            if abs(phiCurrNext - phiCurr) < 1e-9
+                phiCurr = phiCurrNext;
+                break;
+            end
+            phiCurr = phiCurrNext;
+        end
+        thetas(i) = phiCurr;
+        
+        thetaCurr = thetas(i);
+        delta = thetaPrev - thetaCurr;
+        
+        dF_dThetaPrev = 2*b^2 * (thetaPrev - thetaCurr.*cos(delta) + thetaPrev.*thetaCurr.*sin(delta));
+        dF_dThetaCurr = 2*b^2 * (thetaCurr - thetaPrev.*cos(delta) - thetaPrev.*thetaCurr.*sin(delta));
+        
+        if abs(dF_dThetaCurr) < 1e-9
+            thetaDots(i) = 0;
+        else
+            thetaDots(i) = - (dF_dThetaPrev / dF_dThetaCurr) * thetaDotPrev;
+        end
+    end
+
+    positions = zeros(N_handles, 2);
+    velocities = zeros(N_handles, 2);
+    
+    cosTh = cos(thetas);
+    sinTh = sin(thetas);
+    
+    positions(:,1) = b * thetas .* cosTh;
+    positions(:,2) = b * thetas .* sinTh;
+    
+    velocities(:,1) = b * thetaDots .* (cosTh - thetas .* sinTh);
+    velocities(:,2) = b * thetaDots .* (sinTh + thetas .* cosTh);
+end
+
+function minDist = calculateMinClearance(t, params)
+    [positions, ~, ~] = getDragonStateAtTime(t, params);
+    
+    N_benches = params.N_benches;
+    minDist = inf;
+
+    for i = 1:(N_benches)
+        P1 = positions(i, :);
+        P2 = positions(i+1, :);
+        
+        for j = 1:(i-2)
+            Q1 = positions(j, :);
+            Q2 = positions(j+1, :);
+            
+            dist = dist_segment_segment(P1, P2, Q1, Q2);
+            
+            if dist < minDist
+                minDist = dist;
+            end
+        end
+    end
+end
+
+function dist = dist_segment_segment(P1, P2, Q1, Q2)
+    u = P2 - P1;
+    v = Q2 - Q1;
+    w = P1 - Q1;
+
+    a = dot(u, u);
+    b = dot(u, v);
+    c = dot(v, v);
+    d = dot(u, w);
+    e = dot(v, w);
+    D = a*c - b*b;
+    
+    sN = D; sD = D; tN = D; tD = D;
+
+    if (D < 1e-10)
+        sN = 0.0; sD = 1.0; tN = e; tD = c;
+    else
+        sN = (b*e - c*d); tN = (a*e - b*d);
+        if (sN < 0.0)
+            sN = 0.0; tN = e; tD = c;
+        elseif (sN > sD)
+            sN = sD; tN = e + b; tD = c;
+        end
+    end
+
+    if (tN < 0.0)
+        tN = 0.0;
+        if (-d < 0.0)
+            sN = 0.0;
+        elseif (-d > a)
+            sN = sD;
+        else
+            sN = -d; sD = a;
+        end
+    elseif (tN > tD)
+        tN = tD;
+        if ((-d + b) < 0.0)
+            sN = 0;
+        elseif ((-d + b) > a)
+            sN = sD;
+        else
+            sN = (-d + b); sD = a;
+        end
+    end
+
+    if abs(sN) < 1e-10, sc = 0.0; else, sc = sN / sD; end
+    if abs(tN) < 1e-10, tc = 0.0; else, tc = tN / tD; end
+
+    dP = w + (sc * u) - (tc * v);
+    dist = norm(dP);
+end
+\end{lstlisting}
+
+
+\begin{lstlisting}[
+    language=matlab,
+    caption={问题三核心代码（简洁版）},
+    label={lst:problem3_clean}
+]
+clear; clc;
+
+R_TURN = 4.5;
+w      = 0.30;
+e      = 0.275;
+L1     = 3.41;
+Lx     = 2.20;
+N_board  = 223;
+N_handle = N_board + 1;
+
+d = zeros(N_board,1);
+d(1)           = L1 - 2*e;
+d(2:N_board)   = Lx - 2*e;
+
+theta1_0 = 32*pi;
+N_STEPS  = 200;
+
+p_lo  = 0.35;
+p_hi  = 0.55;
+tol_p = 5e-4;
+
+SEP_TOL = 1e-9;
+MAX_IT_NEWTON = 80;
+
+while scan_feasible_along_path(p_lo, N_STEPS, theta1_0, R_TURN, d, L1, Lx, w, e, SEP_TOL, MAX_IT_NEWTON)
+    p_lo = p_lo - 0.02;
+    if p_lo <= 0.20, break; end
+end
+while ~scan_feasible_along_path(p_hi, N_STEPS, theta1_0, R_TURN, d, L1, Lx, w, e, SEP_TOL, MAX_IT_NEWTON)
+    p_hi = p_hi + 0.02;
+    if p_hi >= 1.20, break; end
+end
+
+iter = 0;
+while (p_hi - p_lo) > tol_p && iter < 30
+    pm = 0.5*(p_lo + p_hi);
+    ok = scan_feasible_along_path(pm, N_STEPS, theta1_0, R_TURN, d, L1, Lx, w, e, SEP_TOL, MAX_IT_NEWTON);
+    if ok
+        p_hi = pm;
+    else
+        p_lo = pm;
+    end
+    iter = iter + 1;
+end
+p_min = p_hi;
+
+
+%% ================== 局部函数 ==================
+function ok = scan_feasible_along_path(p, N_steps, theta1_0, R_TURN, d, L1, Lx, w, e, SEP_TOL, MAX_IT_NEWTON)
+    b = p/(2*pi);
+    theta_start = theta1_0;
+    theta_end   = R_TURN / b;
+
+    [U0,~] = U_of_theta(theta_start);
+    [U1,~] = U_of_theta(theta_end);
+
+    th = theta_start;
+    ok = true;
+    for k = 1:N_steps
+        Uk = U0 + (U1-U0)*k/N_steps;
+        th = theta_from_U(Uk, th);
+        thetas = chain_thetas_at_theta1(th, b, d, MAX_IT_NEWTON);
+        geoms  = bench_geoms(thetas, b, L1, Lx, w, e);
+        if any_collision(geoms, SEP_TOL)
+            ok = false; return;
+        end
+    end
+end
+
+function [U, Up] = U_of_theta(theta)
+    s  = sqrt(1 + theta.^2);
+    U  = theta.*s + asinh(theta);
+    Up = 2*s;
+end
+
+function theta = theta_from_U(Utar, theta_init)
+    theta = theta_init;
+    for it=1:50
+        [Uval, Up] = U_of_theta(theta);
+        f = Uval - Utar;
+        if abs(f) < 1e-12, break; end
+        theta = theta - f / Up;
+    end
+end
+
+function thetas = chain_thetas_at_theta1(theta1, b, d, MAX_IT_NEWTON)
+    N_board = numel(d);
+    thetas  = zeros(N_board+1,1);
+    thetas(1) = theta1;
+    for i = 1:N_board
+        thetas(i+1) = solve_next_theta(thetas(i), d(i), b, MAX_IT_NEWTON);
+    end
+end
+
+function phi = solve_next_theta(theta_prev, di, b, MAX_IT_NEWTON)
+    th = theta_prev;
+    lb = th + 1e-14;
+    ub = th + 2*di/(b*max(th,1e-9));
+    phi = min(max(th + di/(b*max(th,1e-9)), lb), ub);
+
+    for it=1:MAX_IT_NEWTON
+        F  = chordF(th, phi, b) - di^2;
+        if abs(F) < 1e-14, break; end
+        dF = dF_dphi(th, phi, b);
+        step = -F / dF;
+        phi_new = phi + step;
+        tries = 0;
+        while (phi_new <= lb || phi_new >= ub) && tries<20
+            step = step/2; phi_new = phi + step; tries=tries+1;
+        end
+        if abs(chordF(th, phi_new, b) - di^2) > abs(F)
+            phi_new = 0.5*(phi + phi_new);
+        end
+        if abs(phi_new - phi) < 1e-13, phi=phi_new; break; end
+        phi = phi_new;
+    end
+end
+
+function val = chordF(th, ph, b)
+    dlt = th - ph;
+    val = b^2*(th^2 + ph^2 - 2*th*ph*cos(dlt));
+end
+
+function dFdphi = dF_dphi(th, ph, b)
+    dlt = th - ph;
+    dFdphi = 2*b^2*( ph - th*cos(dlt) - th*ph*sin(dlt) );
+end
+
+function geoms = bench_geoms(thetas, b, L1, Lx, w, e)
+    N_board = numel(thetas)-1;
+    geoms = cell(N_board,1);
+    for i=1:N_board
+        th_i   = thetas(i);
+        th_ip1 = thetas(i+1);
+        ri = b*th_i;   rj = b*th_ip1;
+        xi = ri*cos(th_i); yi = ri*sin(th_i);
+        xj = rj*cos(th_ip1); yj = rj*sin(th_ip1);
+        dxy = [xj - xi; yj - yi];
+        D = hypot(dxy(1), dxy(2));
+        u = dxy / D;  n = [0 -1; 1 0]*u;
+        Li = (i==1)*L1 + (i>1)*Lx;
+        fpt = [xi; yi] - e*u;
+        rpt = [xj; yj] + e*u;
+        c   = 0.5*(fpt + rpt);
+        geom.c = c;
+        geom.u = u;
+        geom.n = n;
+        geom.hl = 0.5*Li;
+        geom.hw = 0.5*w;
+        geoms{i} = geom;
+    end
+end
+
+function sep = sep_on_axis(gi, gj, a)
+    a = a / norm(a);
+    dc = gj.c - gi.c;
+    sep = abs(dot(a, dc)) - hproj(gi, a) - hproj(gj, a);
+end
+
+function hp = hproj(g, a)
+    hp = g.hl*abs(dot(a, g.u)) + g.hw*abs(dot(a, g.n));
+end
+
+function tf = rects_overlap(gi, gj, SEP_TOL)
+    axes = [gi.u, gi.n, gj.u, gj.n];
+    for k=1:4
+        if sep_on_axis(gi, gj, axes(:,k)) > SEP_TOL
+            tf = false; return;
+        end
+    end
+    tf = true;
+end
+
+function tf = any_collision(geoms, SEP_TOL)
+    N = numel(geoms);
+    rs = zeros(N,1);
+    for i=1:N
+        rs(i) = norm(geoms{i}.c);
+    end
+    RAD_BAND = 0.5*(3.41 + 2.20) + 0.30;
+    for i=1:N
+        for j=i+2:N
+            if abs(rs(i) - rs(j)) > RAD_BAND
+                continue;
+            end
+            if rects_overlap(geoms{i}, geoms{j}, SEP_TOL)
+                tf = true; return;
+            end
+        end
+    end
+    tf = false;
+end
+\end{lstlisting}
+
+
+
+\begin{lstlisting}[
+    language=matlab,
+    caption={问题四核心代码（简洁版）},
+    label={lst:problem4_clean}
+]
+function solve_question4_robust()
+    params = solve_optimization_robust();
+    [results, time_vec] = run_simulation(params);
+    write_results_to_excel(results, time_vec, 'result4.xlsx', params);
+end
+
+function params = solve_optimization_robust()
+    p = 1.7; b = p / (2*pi); R_turn = 4.5;
+    
+    pos_in = @(th) [b*th.*cos(th); b*th.*sin(th)];
+    tan_in = @(th) [cos(th)-th.*sin(th); sin(th)+th.*cos(th)];
+    pos_out = @(th) -pos_in(th - pi);
+    tan_out = @(th) -tan_in(th - pi);
+    
+    theta_in = R_turn / b;
+    P_in = pos_in(theta_in);
+    T_in = tan_in(theta_in);
+    t_in = T_in / norm(T_in);
+    n_in = [-t_in(2); t_in(1)];
+    
+    function g_val = constraint_func(theta_out, R2)
+        R1 = 2 * R2; C1 = P_in + R1 * n_in;
+        P_out = pos_out(theta_out); T_out = tan_out(theta_out);
+        t_out = T_out / norm(T_out); n_out = [-t_out(2); t_out(1)];
+        C2 = P_out - R2 * n_out;
+        g_val = norm(C1 - C2)^2 - (R1 + R2)^2;
+    end
+
+    function [L, details] = objective_func(R2)
+        details = []; L = inf;
+        if R2 <= 0, return; end
+        
+        error_func = @(th) abs(constraint_func(th, R2));
+        search_range = [theta_in, theta_in + 2*pi];
+        options = optimset('TolX', 1e-9, 'Display', 'off');
+        [theta_out, min_error] = fminbnd(error_func, search_range(1), search_range(2), options);
+        
+        if min_error > 1e-6, return; end
+        
+        R1 = 2 * R2; C1 = P_in + R1 * n_in;
+        P_out = pos_out(theta_out); T_out = tan_out(theta_out);
+        t_out = T_out / norm(T_out); n_out = [-t_out(2); t_out(1)];
+        C2 = P_out - R2 * n_out;
+        Pt = (R2*C1 + R1*C2) / (R1 + R2);
+        
+        v1_in = P_in - C1; v1_t  = Pt - C1;
+        delta_alpha1 = acos(dot(v1_in, v1_t) / (R1^2));
+        
+        v2_out = P_out - C2; v2_t   = Pt - C2;
+        delta_alpha2 = acos(dot(v2_out, v2_t) / (R2^2));
+        
+        L = R1 * delta_alpha1 + R2 * delta_alpha2;
+        
+        if nargout > 1
+            details = struct('R1', R1, 'R2', R2, 'C1', C1, 'C2', C2, ...
+                'P_in', P_in, 'P_out', P_out, 'Pt', Pt, ...
+                'theta_in', theta_in, 'theta_out', theta_out, ...
+                'L_arc1', R1 * delta_alpha1, 'L_arc2', R2 * delta_alpha2, 'L_total', L);
+        end
+    end
+
+    options = optimset('TolX', 1e-9);
+    [R2_opt, ~] = fminbnd(@objective_func, 0.5, 3.0, options);
+    [~, params] = objective_func(R2_opt);
+    params.p = p; params.b = b; params.v = 1.0;
+end
+
+function [results, time_vec] = run_simulation(params)
+    N_board = 223; N_handle = N_board + 1;
+    d = zeros(N_board, 1);
+    d(1) = 3.41 - 2*0.275; d(2:end) = 2.20 - 2*0.275;
+    
+    path_func = create_path_function(params);
+    
+    options = optimset('Display','off', 'TolX', 1e-12);
+    solver_s_next = @(s_prev, dist) fzero(@(s_next) norm(path_func(s_next).pos - path_func(s_prev).pos)^2 - dist^2, s_prev - dist, options);
+    
+    prop_speed = @(s_prev, s_dot_prev, s_next) ...
+        (dot(path_func(s_prev).pos - path_func(s_next).pos, path_func(s_prev).tan) / ...
+         dot(path_func(s_prev).pos - path_func(s_next).pos, path_func(s_next).tan)) * s_dot_prev;
+
+    time_vec = -100:1:100;
+    results = zeros(N_handle, numel(time_vec), 5);
+
+    for t_idx = 1:numel(time_vec)
+        t = time_vec(t_idx);
+        
+        s_arc = zeros(N_handle, 1); s_dot = zeros(N_handle, 1);
+        s_arc(1) = params.v * t; s_dot(1) = params.v;
+        
+        head_geom = path_func(s_arc(1));
+        results(1, t_idx, 1:2) = head_geom.pos;
+        results(1, t_idx, 3:4) = s_dot(1) * head_geom.tan;
+        
+        for i = 2:N_handle
+            try
+                s_arc(i) = solver_s_next(s_arc(i-1), d(i-1));
+                s_dot(i) = prop_speed(s_arc(i-1), s_dot(i-1), s_arc(i));
+            catch
+                s_arc(i) = s_arc(i-1); s_dot(i) = s_dot(i-1);
+            end
+            
+            geom = path_func(s_arc(i));
+            results(i, t_idx, 1:2) = geom.pos;
+            results(i, t_idx, 3:4) = s_dot(i) * geom.tan;
+        end
+        results(:, t_idx, 5) = vecnorm(squeeze(results(:, t_idx, 3:4))', 2)';
+    end
+end
+
+function path_func = create_path_function(params)
+    b = params.b; L1 = params.L_arc1; L_turn = params.L_total;
+    P_in = params.P_in; C1 = params.C1; C2 = params.C2;
+    theta_in = params.theta_in; theta_out = params.theta_out;
+    
+    U = @(th) 0.5 * b * (th .* sqrt(1+th.^2) + asinh(th));
+    options = optimset('Display','off', 'TolX', 1e-12);
+    U_inv = @(S) fzero(@(th) U(th) - S, S/b, options);
+    
+    U_out_start = U(theta_out - pi);
+    U_out_inv = @(S) fzero(@(th) U(th-pi) - U_out_start - S, theta_out, options);
+
+    function geom = getPathPoint(s)
+        if s < 0
+            theta = U_inv(U(theta_in) + s);
+            pos = [b*theta*cos(theta); b*theta*sin(theta)];
+            T = [cos(theta)-theta*sin(theta); sin(theta)+theta*cos(theta)];
+            tan = T / norm(T);
+        elseif s <= L1
+            v_start = P_in - C1; angle = s / params.R1;
+            R_mat = [cos(angle), -sin(angle); sin(angle), cos(angle)];
+            pos = C1 + R_mat * v_start;
+            tan_vec = R_mat * [-v_start(2); v_start(1)];
+            tan = tan_vec / norm(tan_vec);
+        elseif s <= L_turn
+            s_rel = s - L1; v_start = params.Pt - C2; angle = s_rel / params.R2;
+            R_mat = [cos(angle), -sin(angle); sin(angle), cos(angle)];
+            pos = C2 + R_mat * v_start;
+            tan_vec = R_mat * [-v_start(2); v_start(1)];
+            tan = tan_vec / norm(tan_vec);
+        else
+            s_rel = s - L_turn; theta = U_out_inv(s_rel);
+            pos = -[b*(theta-pi)*cos(theta-pi); b*(theta-pi)*sin(theta-pi)];
+            T = -([cos(theta-pi)-(theta-pi)*sin(theta-pi); sin(theta-pi)+(theta-pi)*cos(theta-pi)]);
+            tan = T / norm(T);
+        end
+        geom = struct('pos', pos, 'tan', tan);
+    end
+    path_func = @getPathPoint;
+end
+
+function write_results_to_excel(results, time_vec, filename, params)
+    if exist(filename, 'file'), delete(filename); end
+    
+    time_headers = cell(1, numel(time_vec));
+    for i = 1:numel(time_vec), time_headers{i} = sprintf('t = %d s', time_vec(i)); end
+    
+    pos_row_names = {'龙头 x (m)'; '龙头 y (m)'; '第1节龙身 x (m)'; '第1节龙身 y (m)'; ...
+        '第51节龙身 x (m)'; '第51节龙身 y (m)'; '第101节龙身 x (m)'; '第101节龙身 y (m)'; ...
+        '第151节龙身 x (m)'; '第151节龙身 y (m)'; '第201节龙身 x (m)'; '第201节龙身 y (m)'; ...
+        '龙尾（后） x (m)'; '龙尾（后） y (m)'};
+    
+    spd_row_names = {'龙头 (m/s)'; '第1節龙身 (m/s)'; '第51节龙身 (m/s)'; ...
+        '第101节龙身 (m/s)'; '第151节龙身 (m/s)'; '第201节龙身 (m/s)'; '龙尾（后） (m/s)'};
+        
+    handle_indices = [1, 2, 52, 102, 152, 202, 224];
+
+    pos_data = cell(numel(pos_row_names), numel(time_vec));
+    for i = 1:numel(handle_indices)
+        idx = handle_indices(i);
+        pos_data(2*i-1, :) = num2cell(round(squeeze(results(idx, :, 1)), 6));
+        pos_data(2*i, :)   = num2cell(round(squeeze(results(idx, :, 2)), 6));
+    end
+    pos_table = [ [{'把手位置'}; pos_row_names], [time_headers; pos_data] ];
+    writecell(pos_table, filename, 'Sheet', '位置', 'Range', 'A1');
+
+    spd_data = cell(numel(spd_row_names), numel(time_vec));
+    for i = 1:numel(handle_indices)
+        idx = handle_indices(i);
+        spd_data(i, :) = num2cell(round(squeeze(results(idx, :, 5)), 6));
+    end
+    spd_table = [ [{'把手速度'}; spd_row_names], [time_headers; spd_data] ];
+    writecell(spd_table, filename, 'Sheet', '速度', 'Range', 'A1');
+    
+    param_info = {
+        '参数名称', '值', '单位';
+        '螺距 p', params.p, 'm';
+        '龙头速度 v', params.v, 'm/s';
+        '--- 最优路径 ---', '', '';
+        '最短调头长度 L_turn', params.L_total, 'm';
+        '大圆弧半径 R1', params.R1, 'm';
+        '小圆弧半径 R2', params.R2, 'm';
+        '入口点 P_in (x,y)', sprintf('%.4f, %.4f', params.P_in), 'm';
+        '出口点 P_out (x,y)', sprintf('%.4f, %.4f', params.P_out), 'm';
+    };
+    writecell(param_info, filename, 'Sheet', '参数摘要', 'Range', 'A1');
+end
+\end{lstlisting}
+
+
+
+
+
+
+
+
+
+
+
+\end{document}

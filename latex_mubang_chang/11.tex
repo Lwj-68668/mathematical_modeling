@@ -1,0 +1,327 @@
+\documentclass{cumcmthesis}
+% \documentclass[withoutpreface,bwprint]{cumcmthesis} %去掉封面与编号页，电子版提交的时候使用。
+\usepackage{ctex} % 支持中文
+\usepackage{graphicx} % 插入图片
+\usepackage{enumitem} % 自定义列表样式
+\usepackage{amsmath} % 数学公式
+\usepackage{float} % 控制浮动体位置
+\usepackage{tikz} % 用于绘制边框
+\usepackage{subcaption}
+\usepackage[framemethod=TikZ]{mdframed}
+\usepackage{url}   % 网页链接
+\title{基于XX的（解决什么问题）的优化设计}
+\tihao{A}
+\baominghao{xxxx}
+\schoolname{青岛理工大学大学}
+\membera{ }
+\memberb{ }
+\memberc{ } 
+\supervisor{ }
+\yearinput{2023}
+\monthinput{09}
+\dayinput{04}
+
+\begin{document}
+
+ \maketitle
+ \begin{abstract}
+cumcmthesis 是为全国大学生数学建模竞赛编写的\LaTeX{}模板, 旨在让大家专注于 论文的内容写作, 而不用花费过多精力在格式的定制和调整上. 本手册是相应的参考, 其 中提供了一些环境和命令可以让模板的使用更为方便. 同时需要注意, 使用者需要有一 定的 \LaTeX{} 的使用经验, 至少要会使用常用宏包的一些功能, 比如参考文献，数学公式，图片使用，列表环境等等. 例子文件参看 \texttt{example.tex}.
+
+
+
+
+\keywords{\TeX{}\quad  图片\quad   表格\quad  公式}
+\end{abstract}
+
+%目录  2019 明确不要目录，我觉得这个规定太好了
+%\tableofcontents
+
+%\newpage
+\section{问题重述}
+    \subsection{问题背景}
+    面对全球化石燃料不断消耗、环境状况愈发严峻的形势，生物质能凭借可再生、来源广、易收集的优势，有望助力人类应对能源短缺与环境污染挑战。但要实现生物质能这一生物质资源的规模化利用，需解决生物质能转化装置的能量转化效率难题 。\par
+    题目中的装置由浮子、振子、中轴及能量输出系统（PTO，含弹簧和阻尼器等）构成，振子、中轴及 PTO 密封在浮子内部。在波浪作用下，浮子发生运动（如垂荡、纵摇等），并带动振子运动，两者产生相对运动；这种相对运动驱动 PTO 系统中的阻尼器做功，阻尼器所做的功即作为能量输出，实现波浪能到可利用能量的转换\par
+    \subsection{问题要求}
+    \textbf{问题1}:已知浮子仅做垂荡运动，中轴底座固定，PTO 系统含弹簧和直线阻尼器，振子沿中轴往复运动。需基于附件 3、4 的参数（波浪圆频率为\(1.4005\ \text{s}^{-1}\)），建立数学模型，针对两种阻尼情况:（1）直线阻尼器阻尼力与浮子 - 振子相对速度成正比（阻尼系数 10000 N・s/m）；
+    （2）直线阻尼器阻尼系数与相对速度绝对值的 0.5 次幂成正比（比例系数 10000）。计算前 40 个波浪周期内（时间间隔 0.2s）浮子与振子的垂荡位移和速度。\par
+    \textbf{问题2}:浮子仅做垂荡运动，需建立模型确定直线阻尼器的最优阻尼系数，使 PTO 系统平均输出功率最大，针对两种情况:（1）阻尼系数为常量，取值区间\([0,100000]\)；（2）阻尼系数与相对速度绝对值的幂成正比，比例系数区间\([0,100000]\)，幂指数区间\([0,1]\)。计算最大输出功率及对应最优系数（基于附件 3、4 参数，波浪圆频率为\(2.2143\ \text{s}^{-1}\)）\par
+    \textbf{问题3}:中轴绕转轴转动，PTO 系统含直线阻尼器、旋转阻尼器和扭转弹簧（扭转弹簧扭矩与相对角位移成正比，旋转阻尼器扭矩与相对角速度成正比），浮子做垂荡和纵摇运动。在直线阻尼系数 10000 N・s/m、旋转阻尼系数 1000 N・m・s 的条件下，计算前 40 个波浪周期内（时间间隔 0.2s）浮子与振子的垂荡位移、速度及纵摇角位移、角速度。\par
+    \textbf{问题4}浮子做垂荡和纵摇运动，直线阻尼器和旋转阻尼器的阻尼系数均为常量（取值区间\([0,100000]\)），需建立模型确定最优阻尼系数，使系统输出功率最大。计算最大输出功率及对应最优系数。
+
+
+\newpage
+\section{问题分析}
+        \subsection{问题一分析}
+        该问题聚焦于波浪能装置在浮子仅做垂荡运动时的动态响应分析。在确定合理的坐标系的同时，应用牛顿第二定对浮子和振子分辨进行受力分析，建立其动力学方程
+        进而采用四阶 - 五阶龙格 - 库塔方法进行数值求解，得到系统在不同阻尼情况下的浮子 - 震子耦合系统的动力学响应。
+        \subsection{问题二分析}
+        在问题一的情况之下，即浮子仅做垂荡运动，通过优化 PTO 系统阻尼参数以最大化平均输出功率，核心在于针对线性与非线性两种阻尼特性，选择适配的模型与算法求解最优参数，这直接关联波浪能装置能量转换效率的提升。
+        对于情况（1）线性阻尼力与浮子 - 振子相对速度成正比，系统在正弦波浪激励下的稳态响应为同频率正弦运动，故采用频域线性动力学模型，结合网格搜索在给定区间遍历阻尼系数，快速定位使功率最大的最优值
+        对于情况（2）非线性阻尼，阻尼力呈非线性关系，系统无法用频域方法解析，故采用时域非线性动力学模型 —— 通过 ode45 求解非线性微分方程组，仿真 40 个波浪周期以确保系统进入稳态，截取后 20 个周期的稳态数据计算平均功率
+        结合遗传算法全局搜索能力，以平均功率为适应度函数，在双变量约束范围内寻找最优参数组合。
+        \subsection{问题三分析}
+        同时考虑波浪能装置在浮子同时进行垂荡和纵摇运动的复杂情况，更为全面的多自由度动力学模型。与问题1和2相比，运动特性上，系统为多自由度耦合模型：浮子同时做垂荡（竖直方向）和纵摇（绕轴转动），振子存在相对滑动和随中轴转动的复合运动，各运动间通过弹簧力、阻尼力相互耦合，增加了模型复杂度.
+        为此，我们建立了包含8个状态变量的微分方程组，全面描述浮子垂荡、浮子纵摇、振子滑动和中轴旋转的耦合动力学过程，为计算波浪能转换系统的输出功率提供了精确的理论模型。
+        \subsection{问题四分析}
+        该问题的核心是在浮子做垂荡和纵摇运动的场景下，通过优化直线阻尼器和旋转阻尼器的常量阻尼系数，最大化 PTO 系统的平均输出功率，是对多自由度耦合波浪能装置能量转换效率的深度优化，因系统为多自由度耦合的非线性动力学系统（含垂荡、纵摇与振子的复合运动），需结合时域仿真获取稳态响应，利用遗传算法在双变量空间中搜索最优参数，最终基于附件 3、4 的参数（波浪频率 1.9806 s⁻¹）计算最大输出功率及对应最优阻尼系数，核心是通过优化双阻尼参数提升波浪能转换效率。
+\section{模型的假设}
+        1.\par
+        2.\par
+        4.\par
+        5.\par
+        6.
+
+\newpage
+\section{符号说明}
+    \begin{table}[h]
+    \centering
+    \caption{主要符号说明}
+    \begin{tabular}{cll}
+        \toprule
+        符号 & 含义 & 单位 \\
+        \midrule
+        $x_i$ & 第$i$个样本的特征值 & - \\
+        $y_i$ & 第$i$个样本的目标值 & - \\
+        $n$ & 样本数量 & 个 \\
+        $m$ & 特征维度 & 维 \\
+        $w_j$ & 第$j$个特征的权重系数 & - \\
+        $b$ & 模型偏置项 & - \\
+        $f(x)$ & 预测函数 & - \\
+        $R^2$ & 决定系数 & - \\
+        $RMSE$ & 均方根误差 & - \\
+        $\alpha$ & 学习率 & - \\
+        $t$ & 时间 & $\text{s}$ \\
+        $v$ & 速度 & $\text{m/s}$ \\
+        $F$ & 作用力 & $\text{N}$ \\
+        $\mu$ & 摩擦系数 & - \\
+        \bottomrule 
+    \end{tabular}
+    \label{tab:symbol_explanation}
+    \end{table}
+
+\section{模型的建立和求解}
+    \subsection{问题一模型的建立和求解}
+    111111111111111111111111111111\par
+    1111111111111111
+        \subsubsection{模型的建立}
+            \noindent
+            $\blacksquare$ \textbf{极坐标系下板凳龙螺旋线方程的建立}
+            在本问题中，龙头、龙身、龙尾的把手中心均在等距螺旋线上。因为极坐标中的极径与极角关系常被用于描述物体的旋转运动，所以我们可以在极坐标系中用阿基米德螺旋线方程来描述龙头、龙身及龙尾把手的位置。
+        \subsubsection{模型的求解}
+            \noindent
+            $\blacksquare$ \textbf{求解过程}
+                \begin{minipage}[t]{0.45\textwidth}
+                \centering
+                \includegraphics[width=\textwidth]{png/1/f1.png} % 插入图片，图片路径为png/1/f1.png，可根据实际情况调整宽度
+                \captionof{figure}{利用$\Delta t$带来的微小弧长近似计算瞬时速率}
+                \label{fig:1}
+                \end{minipage}
+                \hfill
+                \begin{minipage}[t]{0.5\textwidth}
+                \begin{enumerate}[label=STEP\arabic*]
+                    \item 离散化时间：将式(17)中的时间微分$dt$离散化处理为$\Delta t$的形式
+                    \item 引入$\Delta t$的变化：在给定时刻$t$的条件下，通过引入$\Delta t$的时间变化，引起龙头前把手的位置微变化，根据位置的递推关系，进而引起盘龙全部把手的位置微变化，对应于极角的变化。
+                    \item 表示微小弧长：利用弧长公式，将每个把手极角的微小变化转化成$\Delta t$时间内走过的弧长。
+                    \item 计算瞬时速度：由于每段弧长极小，所以我们可认为各把手在各自这段弧长的运动过程中是都是匀速的，可以用各自弧长段对应的平均速率代表各把手在$t$时刻的瞬时速度。
+                \end{enumerate}
+                \end{minipage}
+
+            \noindent
+            $\blacksquare$ \textbf{结果展示和分析}          
+
+    \subsection{问题二模型的建立和求解}
+        \subsubsection{模型的建立}
+                
+
+
+            % 正文部分：文字居左，图片居右（或反之）
+            \begin{figure}[htbp] % 也可去掉figure环境，直接在正文里使用minipage
+                \centering
+                % 左侧文字区域，占页面宽度的40%
+                \begin{minipage}{0.4\textwidth}
+                    \centering % 文字居中（可选）
+                    \textbf{这里是并排的文字内容：} 
+                    撒南昌检查NSA巨龙你擦江苏南京蓝村路撒
+                \end{minipage} 
+                \hfill % 两个区域之间的水平填充（间距自动调整）
+                % 右侧图片区域，占页面宽度的50%
+                \begin{minipage}{0.5\textwidth}
+                    \centering % 图片居中
+                    \includegraphics[width=0.8\textwidth]{png/2/f2.png} % 图片宽度为所在minipage的80%
+                    \caption{与左侧文字对应的图片} % 可选：添加图片标题
+                    \label{fig:side-text}
+                \end{minipage}
+            \end{figure}
+
+        \subsubsection{模型的求解}
+
+    \subsection{问题三模型的建立和求解}
+        \subsubsection{模型的建立}
+        % 导言区需要添加的包
+
+
+% 正文部分：带虚线圆角方框的文字与图片并排
+\begin{figure}[htbp]
+    \centering
+    % 左侧带边框的文字区域
+    \begin{minipage}{0.4\textwidth}
+        \centering
+        % 使用tikz绘制虚线圆角方框
+        \begin{tikzpicture}
+            \node[draw=black, dashed, rounded corners=5pt, inner sep=10pt, text width=0.9\textwidth] {
+                \textbf{这里是并排的文字内容：} \\
+                撒南昌检查NSA巨龙你擦江苏南京蓝村路撒
+            };
+        \end{tikzpicture}
+    \end{minipage}
+    \hfill
+    % 右侧图片区域
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=0.8\textwidth]{png/3/f3.png}
+        \caption{与左侧文字对应的图片1}
+        \label{fig:side-text}
+    \end{minipage}
+\end{figure}
+        \subsubsection{模型的求解}
+
+    \subsection{问题四模型的建立和求解}
+        \subsubsection{模型的建立}
+\begin{figure}[htbp]
+    \centering
+    % 第一个子图
+    \begin{subfigure}[b]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{png/4/f4.png}
+        \caption{第一个图的标题}
+        \label{fig:sub1}
+    \end{subfigure}
+    \hfill % 子图之间的间距
+
+    \begin{subfigure}[b]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{png/3/f3.png}
+        \caption{第二个图的标题}
+        \label{fig:sub2}
+    \end{subfigure}
+    \hfill % 子图之间的间距 
+    % 第三个子图
+    \begin{subfigure}[b]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{png/3/heave_displacement.png}
+        \caption{第三个图的标题}
+        \label{fig:sub3}
+    \end{subfigure}
+    % 整体图的标题
+    \caption{三个图的整体标题}
+    \label{fig:all}
+\end{figure}
+
+
+
+
+
+\tikzset{
+    startstop/.style={rectangle, rounded corners, minimum width=3cm, minimum height=1cm, text centered, draw=black},
+    process/.style={rectangle, minimum width=3cm, minimum height=1cm, text centered, draw=black},
+    decision/.style={diamond, aspect=2, minimum width=3cm, minimum height=1cm, text centered, draw=black},
+    arrow/.style={-Latex, thick}
+}
+
+\noindent
+\begin{minipage}{0.55\textwidth} % 左侧文字区域，可以微调宽度
+\hrule
+\vspace{2mm}
+\textbf{Step1 初始化粒子群及参数：}首先，设定粒子数目为 20，最大迭代次数为 100，权向量$w = (1.5, 1.5, 0.5)$；在 $v_1 \in (0,2)$ 范围内随机生成粒子群$x_i = \text{rand}(\alpha_n)$。
+
+\textbf{Step2 计算粒子适应度：}计算$\max_{v_1(t)} v_1(t)$，即每个粒子对应的目标函数值。
+
+\textbf{Step3 计算个体与全局最优解：}先将每个粒子的适应值$fun(x_i)$与其经过最好位置的适应值$pbest(x_i)$比较，若$fun(x_i) > pbest(x_i)$，则将其更新为该粒子的个体最优解；再将所有粒子各自的最高适应度$\max\{pbest(x_i)\}$与全局最高适应度$gbest(x_t)$进行比较，若$\max\{pbest(x_i)\} > gbest(x_t)$，则将其更新为新的全局最优解。
+
+\textbf{Step4 判断是否达到迭代次数：}判断迭代次数是否大于 100，若未超过 100，粒子群需持续更新自己的速度和位置；反之，则输出最终的$\alpha_n$并结束算法。
+\vspace{2mm}
+\hrule
+\end{minipage}% 
+
+\begin{minipage}{0.5\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{png/4/f4.png} % 替换为你的图路径
+\end{minipage}
+ 
+
+
+        \subsubsection{模型的求解}
+
+
+
+\section{模型的评价}
+    \subsection{模型的优点}
+    \subsection{模型的缺点}
+
+
+\section{参考文献}
+    \begin{thebibliography}{9}%宽度9
+        \bibitem[1]{liuhaiyang2013latex}
+        刘海洋.
+        \newblock \LaTeX {}入门\allowbreak[J].
+        \newblock 电子工业出版社, 北京, 2013.
+        \bibitem[2]{mathematical-modeling}
+        全国大学生数学建模竞赛论文格式规范 (2020 年 8 月 25 日修改).
+    \end{thebibliography}
+
+
+\newpage
+
+%附录
+\section{附录}
+    \begin{appendices}
+        \section{排队算法--matlab 源程序}
+            \begin{lstlisting}[language=matlab]
+            kk=2;[mdd,ndd]=size(dd);
+            while ~isempty(V)
+            [tmpd,j]=min(W(i,V));tmpj=V(j);
+            for k=2:ndd
+            [tmp1,jj]=min(dd(1,k)+W(dd(2,k),V));
+            tmp2=V(jj);tt(k-1,:)=[tmp1,tmp2,jj];
+            end
+            tmp=[tmpd,tmpj,j;tt];[tmp3,tmp4]=min(tmp(:,1));
+            if tmp3==tmpd, ss(1:2,kk)=[i;tmp(tmp4,2)];
+            else,tmp5=find(ss(:,tmp4)~=0);tmp6=length(tmp5);
+            if dd(2,tmp4)==ss(tmp6,tmp4)
+            ss(1:tmp6+1,kk)=[ss(tmp5,tmp4);tmp(tmp4,2)];
+            else, ss(1:3,kk)=[i;dd(2,tmp4);tmp(tmp4,2)];
+            end;end
+            dd=[dd,[tmp3;tmp(tmp4,2)]];V(tmp(tmp4,3))=[];
+            [mdd,ndd]=size(dd);kk=kk+1;
+            end; S=ss; D=dd(1,:);
+            \end{lstlisting}
+
+        \section{规划解决程序--lingo源代码}
+            \begin{lstlisting}[language=c]
+            kk=2;
+            [mdd,ndd]=size(dd);
+            while ~isempty(V)
+                [tmpd,j]=min(W(i,V));tmpj=V(j);
+            for k=2:ndd
+                [tmp1,jj]=min(dd(1,k)+W(dd(2,k),V));
+                tmp2=V(jj);tt(k-1,:)=[tmp1,tmp2,jj];
+            end
+                tmp=[tmpd,tmpj,j;tt];[tmp3,tmp4]=min(tmp(:,1));
+            if tmp3==tmpd, ss(1:2,kk)=[i;tmp(tmp4,2)];
+            else,tmp5=find(ss(:,tmp4)~=0);tmp6=length(tmp5);
+            if dd(2,tmp4)==ss(tmp6,tmp4)
+                ss(1:tmp6+1,kk)=[ss(tmp5,tmp4);tmp(tmp4,2)];
+            else, ss(1:3,kk)=[i;dd(2,tmp4);tmp(tmp4,2)];
+            end;
+            end
+                dd=[dd,[tmp3;tmp(tmp4,2)]];V(tmp(tmp4,3))=[];
+                [mdd,ndd]=size(dd);
+                kk=kk+1;
+            end; 
+            S=ss;
+            D=dd(1,:);
+            \end{lstlisting}
+    \end{appendices}
+
+
+\end{document}  
